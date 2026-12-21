@@ -1,20 +1,30 @@
 # Tier list de lecturas
 
-Herramienta web gratuita para convertir tus lecturas del año en una *tier list*: trae tu lista de Goodreads, ordena arrastrando las portadas y descarga la imagen.
+[Abre la herramienta](https://eliecerpa.github.io/tier-list-lecturas/) para ordenar tus lecturas y compartirlas en una imagen. Es gratis y funciona sin registro.
 
-**Abrir la herramienta:** https://eliecerpa.github.io/tier-list-lecturas/
+Genovencio, la calavera que lee el libro amarillo, te recibe en la portada. Cuando cargas tus libros, pasa a la cabecera para dejar espacio a las portadas. Si quieres explorar la herramienta, pulsa **Probar un ejemplo**. Los 30 libros de muestra tienen estrellas inventadas y se reemplazan al cargar tu lista.
 
-## Cómo se usa
+## Cómo empezar
 
-1. **Trae tu lista.** Hay dos caminos, los dos desde un computador:
-   - **Copiar y pegar (un solo paso).** En Goodreads, abre *My Books* → *Read*; al final de la página elige 100 en *per page* y ordena por *Date read*, de lo último leído a lo más antiguo. Selecciona todo (Ctrl+A), copia (Ctrl+C) y pega (Ctrl+V) en la herramienta. Sirve para dos cosas: trae tus libros con sus estrellas y también las portadas de Goodreads, que suelen ser más exactas que las que se encuentran buscando en la web. Si leíste más de 100 libros en el año, repite con la página siguiente.
-   - **Archivo de exportación.** En https://www.goodreads.com/review/import → *Export Library*, descarga `goodreads_library_export.csv` y súbelo. Trae toda la biblioteca de una vez, pero las portadas se buscan automáticamente en la web y a veces falta alguna o aparece una equivocada; para tener las de Goodreads, copia y pega después: solo se agregan las portadas.
-2. **Ordena.** Cada libro parte en la fila de sus estrellas. Arrastra las portadas entre filas; la fila FAVORITOS parte vacía. El selector de año permite ver un año o «Todos los años».
-3. **Descarga la imagen** en PNG o en JPG (más liviana) y compártela.
+Elige una de las tres opciones para ver sus instrucciones. En la portada, **Traer mi lista** abre directamente la primera y **Ver tutorial** muestra un video de 22 segundos.
 
-Si a un libro le falta la portada, su tarjeta muestra «Traer portada», que lleva a las instrucciones para traerlas desde Goodreads. La ficha de cada libro (clic en la portada) dice de dónde salió su portada y permite cambiarla, subir otra o quitarla. «Limpiar todo» borra la lista guardada en el navegador para empezar de nuevo.
+- **Copiar y pegar.** En el computador, abre *My Books* → *Read* en Goodreads. Al final de la página, elige 100 en *per page* y ordena por *Date read* de más reciente a más antiguo (*desc.*). Selecciona todo con Ctrl+A, copia con Ctrl+C y pega aquí con Ctrl+V. En Mac usa ⌘. Así llegan tus libros, estrellas y portadas. Si necesitas más páginas, repite el proceso con cada una.
+- **Subir un CSV.** En [Import and export de Goodreads](https://www.goodreads.com/review/import), pulsa *Export Library*. Descarga `goodreads_library_export.csv` y súbelo o arrástralo a la página. Las portadas se buscan en la web. Si falta alguna o es incorrecta, puedes pegar el estante después para traer las de Goodreads sin duplicar libros.
+- **Agregar a mano.** Escribe un título, añade el autor si quieres, elige las estrellas y pulsa **Agregar**.
 
-Si no tienes tu lista a mano, el botón «Probar con un ejemplo» carga libros conocidos con estrellas inventadas.
+## Cómo elegir el año
+
+El selector amarillo **Año** indica cuántos libros hay en cada vista. La herramienta conserva la selección si contiene libros. Si queda vacía, elige el año con más lecturas y, en caso de empate, el más reciente.
+
+Si ningún libro tiene fecha de lectura, verás **Todos los años** con la lista completa. Para encontrar las lecturas de un año concreto, revisa el orden de *Date read* en Goodreads y vuelve a copiar las páginas que tengan fechas. Pegar la misma página dos veces conserva una sola copia de cada libro.
+
+Cuando Goodreads indica cuándo agregaste los libros, puedes elegir **Filtrar por año de agregado** para incluir los que no tienen fecha de lectura. Ese año puede ser distinto del año en que los leíste. **Usar solo fechas de lectura** desactiva la opción.
+
+## Ordenar, guardar y compartir
+
+Arrastra las portadas entre filas. Los libros sin estrellas quedan en **Fuera de la imagen** y puedes moverlos al tablero. Si falta una portada, pulsa **Traer portada**. Al seleccionar un libro puedes ver de dónde salió la imagen, cambiarla, subir otra o quitarla.
+
+Pulsa **Crear imagen** y descarga un PNG o un JPG. Para seguir editando en otro navegador, usa **Guardar respaldo** y luego **Abrir respaldo**. **Limpiar todo** borra la lista guardada en ese navegador tras pedir confirmación.
 
 ## Privacidad
 
@@ -31,9 +41,9 @@ Si no tienes tu lista a mano, el botón «Probar con un ejemplo» carga libros c
 
 ## Desarrollo
 
-- Todo el código está en `index.html`: sin compilación ni dependencias externas, salvo las fuentes de portadas. SortableJS 1.15.6 va incrustado.
+- El código, SortableJS 1.15.6 y la ilustración de Genovencio en WebP están dentro de `index.html`. No hace falta compilar.
 - `og.png` es la imagen que muestran LinkedIn y WhatsApp al compartir el enlace.
-- `copiar-y-pegar.mp4` (22 segundos, sin sonido, 1,3 MB) muestra los pasos de la opción 1; `copiar-y-pegar.jpg` es su imagen inicial. El video se descarga solo cuando alguien abre «Ver cómo se hace».
+- `copiar-y-pegar.mp4` muestra cómo copiar y pegar desde Goodreads. Dura 22 segundos, pesa 1,3 MB y se reproduce sin sonido al abrir el tutorial. `copiar-y-pegar.jpg` es su vista previa. Ambos archivos van junto a `index.html`.
 - `.nojekyll` hace que GitHub Pages publique los archivos tal cual.
 - Si cambia la dirección del sitio, hay que actualizarla en `index.html`: las etiquetas `canonical`, `og:url` y `og:image`, y la constante `SITE`.
 
