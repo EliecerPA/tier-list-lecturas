@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tier list de lecturas · tu año de libros en una imagen</title>
 <meta name="description" content="Convierte tus lecturas del año en una tier list: trae tu lista de Goodreads, ordena arrastrando las portadas y descarga la imagen. Gratis, sin registro y sin subir tus datos.">
-<meta name="generator" content="tier-list-lecturas v6.5">
+<meta name="generator" content="tier-list-lecturas v6.6">
 <meta name="theme-color" content="#151412">
 <link rel="canonical" href="https://eliecerpa.github.io/tier-list-lecturas/">
 <meta property="og:type" content="website">
@@ -234,6 +234,7 @@ body:not(.loaded) footer.wrap{border-top:1px solid #383530;margin-top:32px}
         <li>¿Leíste más de 100 libros en el año? Pasa a la página siguiente en Goodreads (<i>next »</i>) y repite los pasos 3 y 4: los libros se van sumando, sin duplicarse.</li>
       </ol>
       <p class="fine">Si en <i>per page</i> tienes <i>infinite scroll</i>, cámbialo a 100: con esa opción solo se copian los libros que ya se cargaron en pantalla.</p>
+      <p class="fine">Funciona en Chrome, Edge, Firefox y Safari. Si copias otro estante (<i>All</i> o <i>Want to Read</i>), aquí entran solo los libros marcados como leídos.</p>
       <textarea id="pasteBox" placeholder="Pega aquí (Ctrl+V o ⌘V)"></textarea>
       <button id="btnPaste" type="button">Cargar lo pegado</button>
     </div>
@@ -367,6 +368,10 @@ dialog::backdrop{background:rgba(0,0,0,.62)}
 .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .line input{flex:1 1 170px}
 .line.end{justify-content:flex-end}
+.dnav #dPos{min-width:11ch;text-align:center}
+.dnav #dClose{margin-left:auto}
+#dGr[hidden]{display:none}
+#dMembers a{color:inherit}
 .fl{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
 .fl select{flex:1}
 #dMembers{margin:0;padding-left:18px;max-height:132px;overflow:auto;font-size:13px;color:#dedbd1}
@@ -386,7 +391,7 @@ dialog::backdrop{background:rgba(0,0,0,.62)}
   <div class="dlg">
     <div class="dcover"><div class="ph" id="dPh"></div><img id="dImg" alt="" hidden></div>
     <div class="stack">
-      <div><h3 id="dTitle"></h3><p id="dMeta" class="fine"></p><p id="dSrc" class="fine" style="margin-top:4px"></p></div>
+      <div><h3 id="dTitle"></h3><p id="dMeta" class="fine"></p><p id="dSrc" class="fine" style="margin-top:4px"></p><p class="fine" style="margin-top:4px"><a id="dGr" target="_blank" rel="noopener noreferrer"></a></p></div>
       <ul id="dMembers" hidden></ul>
       <label class="fl">Mover a <select id="dTier"></select></label>
       <div class="line"><button type="button" id="dNext">Otra portada</button><label class="btn file">Subir imagen<input type="file" id="dFile" accept="image/*"></label><button type="button" id="dNone">Quitar portada</button></div>
@@ -394,7 +399,7 @@ dialog::backdrop{background:rgba(0,0,0,.62)}
       <p class="fine">En Goodreads: clic derecho sobre la portada → «Copiar dirección de imagen».</p>
       <p class="fine">¿Faltan varias? <button type="button" class="lnk" id="dAll">Trae todas las portadas desde Goodreads</button></p>
       <p id="dMsg" class="fine" role="status"></p>
-      <div class="line end"><button type="button" class="primary" id="dClose">Listo</button></div>
+      <div class="line dnav"><button type="button" id="dGoPrev" aria-label="Libro anterior de esta fila" title="Libro anterior de esta fila (←)">←</button><span id="dPos" class="fine" aria-live="polite"></span><button type="button" id="dGoNext" aria-label="Libro siguiente de esta fila" title="Libro siguiente de esta fila (→)">→</button><button type="button" class="primary" id="dClose">Listo</button></div>
     </div>
   </div>
 </dialog>
@@ -424,6 +429,7 @@ const hashN = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.c
 const hash = s => hashN(s).toString(36);
 const hue = s => hashN(s) % 360;
 const digits = s => String(s || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+const gidOf = v => (String(v ?? '').trim().match(/^\d{1,12}$/) || [''])[0];   // número del libro en Goodreads
 const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 const qs = o => new URLSearchParams(o).toString();
 const FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -472,6 +478,7 @@ function adopt(s) {
       dnf: !!b.dnf, fav: !!b.fav, isbn: digits(b.isbn), isbn13: digits(b.isbn13),
       gr: typeof b.gr === 'string' && /^https?:\/\//i.test(b.gr) ? b.gr : '', seq: +b.seq || 0,
     };
+    if (gidOf(b.gid)) n.books[id].gid = gidOf(b.gid);
   }
   for (const [id, c] of Object.entries(n.covers)) {
     if (!isObj(c)) { delete n.covers[id]; continue; }
@@ -541,13 +548,17 @@ function flipAuthor(a) {
   return p.length === 2 && p[0].trim() && p[1].trim() ? clean(`${p[1]} ${p[0]}`) : a;
 }
 const clampR = r => Math.max(0, Math.min(5, Math.round(+r || 0)));
+// Página del libro en Goodreads: directa si se conoce su número (pegado o CSV); si no, una búsqueda por título y autor.
+const GR = 'https://www.goodreads.com/';
+const grLink = b => b.gid ? `${GR}book/show/${b.gid}` : `${GR}search?q=${encodeURIComponent(clean(`${baseTitle(b.title)} ${b.author === '—' ? '' : b.author}`))}`;
+const grText = b => (b.gid ? 'Ver' : 'Buscar') + ' en Goodreads ↗';
 
 // ---------- lector de lo copiado desde "My Books" ----------
 const DEFAULT_HEADER = ['cover', 'title', 'author', 'avg rating', 'rating', 'shelves', 'review', 'date read', 'date added'];
 const PHRASE = { 'did not like it': 1, 'it was ok': 2, 'liked it': 3, 'really liked it': 4, 'it was amazing': 5 };
 function ratingFrom(lines) {
   for (const l of lines) {
-    let m = l.match(/^\[\s*(\d)\s*of\s*5\s*stars?\s*\]$/i);
+    let m = l.match(/\[\s*(\d)\s*of\s*5\s*stars?\s*\]/i);
     if (m) return +m[1];
     m = l.match(/^\[\s*(.+?)\s*\]$/);
     if (m && PHRASE[m[1].toLowerCase()]) return PHRASE[m[1].toLowerCase()];
@@ -557,7 +568,7 @@ function ratingFrom(lines) {
 function parsePaste(text) {
   const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
   const hi = lines.findIndex(l => /(^|\t)\s*title\s*(\t|$)/i.test(l) && /(^|\t)\s*author\s*(\t|$)/i.test(l));
-  const header = hi >= 0 ? lines[hi].split('\t').map(h => h.replace(/\b(down|up)\s*arrow\b/gi, '').trim().toLowerCase()).filter(Boolean) : DEFAULT_HEADER;
+  const header = hi >= 0 ? lines[hi].split('\t').map(h => h.replace(/(down|up)\s*arrow/gi, '').trim().toLowerCase()).filter(Boolean) : DEFAULT_HEADER;
   const rows = [];
   let cells = [], cell = [];
   const endCell = () => { cells.push(cell); cell = []; };
@@ -571,6 +582,7 @@ function parsePaste(text) {
   const iR = header.findIndex(h => /rating/.test(h) && !/avg|average/.test(h));
   const recs = [];
   for (const cs of rows) {
+    if (cs.length === 1) { const rec = looseRec(cs[0]); if (rec) recs.push(rec); continue; }
     const r = cs.findIndex(c => c.some(l => /\bof\s*5\s*stars?\b/i.test(l)));
     const off = r >= 0 && iR >= 0 ? r - iR : 0;
     const get = n => { const i = col(n); return i < 0 ? [] : (cs[i + off] || []); };
@@ -582,6 +594,50 @@ function parsePaste(text) {
       rating: r >= 0 ? ratingFrom(cs[r]) : 0, dates, added: parseDate(get('date added')[0]),
       shelves: get('shelves').filter(l => !/^\[?edit\]?$/i.test(l)).join(',').split(/\s*,\s*/).filter(Boolean),
       isbn: digits(get('isbn')[0]), isbn13: digits(get('isbn13')[0]),
+    });
+  }
+  return recs;
+}
+// Chrome, Edge y Safari copian cada fila sin tabulaciones entre celdas: se reconoce cada dato por su contenido.
+function looseRec(ls) {
+  const iS = ls.findIndex(l => /\bof\s*5\s*stars?\b/i.test(l));
+  if (iS < 2) return null;
+  const iA = iS - (/^\d(?:[.,]\d+)?$/.test(ls[iS - 1]) ? 2 : 1);   // antes de las estrellas va el promedio de Goodreads, si está la columna
+  if (iA < 1) return null;
+  const rest = ls.slice(iS + 1), iE = rest.findIndex(l => /^\[edit\]$/i.test(l));
+  const added = rest.filter(l => !/\[edit\]/i.test(l)).map(parseDate).filter(Boolean).pop() || '';
+  return {
+    title: clean(ls[iA - 1]), author: flipAuthor(ls[iA]), alt: iA > 1 ? clean(ls[0]) : '', exclusive: '',
+    rating: ratingFrom([ls[iS]]), dates: rest.filter(l => /\S\s*\[edit\]\s*$/i.test(l)).map(parseDate).filter(Boolean), added,
+    shelves: (iE > 0 ? rest.slice(0, iE) : []).join(',').split(/\s*,\s*/).filter(Boolean), isbn: '', isbn13: '',
+  };
+}
+// La tabla tal como llega en el portapapeles (HTML): es igual en Chrome, Edge, Firefox y Safari, y trae el enlace de cada libro.
+function parsePasteHTML(html) {
+  const recs = [];
+  if (!html || !/field\s+title/i.test(html)) return recs;
+  let doc;
+  try { doc = new DOMParser().parseFromString(html, 'text/html'); } catch (e) { return recs; }
+  const txt = el => clean(el ? el.textContent : '');
+  for (const tr of doc.querySelectorAll('tr')) {
+    const cell = name => tr.querySelector(`td.field.${name} .value`) || tr.querySelector(`td.field.${name}`);
+    const tc = cell('title'), ac = cell('author');
+    if (!tc || !ac) continue;
+    const title = txt(tc), author = txt(ac);
+    if (!title || !author) continue;
+    const rc = cell('rating'), dc = cell('date_read'), sc = cell('shelves'), cc = cell('cover');
+    const dateRows = dc ? [...dc.querySelectorAll('.date_row')].map(txt) : [];
+    const links = sc ? [...sc.querySelectorAll('a.shelfLink')].map(txt) : [];
+    const href = [tc, cc].map(c => c && c.querySelector('a[href*="/book/show/"]')).filter(Boolean).map(a => a.getAttribute('href'))[0] || '';
+    const res = tr.querySelector('[data-resource-type="Book"][data-resource-id]');
+    recs.push({
+      title, author: flipAuthor(author), alt: clean(cc && cc.querySelector('img') ? cc.querySelector('img').getAttribute('alt') : ''), exclusive: '',
+      rating: rc ? ratingFrom([txt(rc), `[${rc.querySelector('.staticStars') ? rc.querySelector('.staticStars').getAttribute('title') || '' : ''}]`]) : 0,
+      dates: (dateRows.length ? dateRows : [txt(dc)]).flatMap(s => s.split(/\[edit\]/i)).map(parseDate).filter(Boolean),
+      added: parseDate(txt(cell('date_added'))),
+      shelves: links.length ? links : txt(sc).replace(/\[edit\]/gi, '').split(/\s*,\s*/).filter(Boolean),
+      isbn: digits(txt(cell('isbn'))), isbn13: digits(txt(cell('isbn13'))),
+      gid: gidOf((href.match(/\/book\/show\/(\d+)/) || [])[1]) || gidOf(res && res.getAttribute('data-resource-id')),
     });
   }
   return recs;
@@ -636,7 +692,7 @@ function parseCSV(text) {
   const ix = (...names) => { for (const n of names) { const i = H.indexOf(n); if (i >= 0) return i; } return -1; };
   const iT = ix('title'), iA = ix('author', 'authors'), iAlf = ix('author l-f'), iR = ix('my rating', 'star rating'),
     iD = ix('date read', 'last date read'), iAd = ix('date added'), iSh = ix('bookshelves', 'tags'),
-    iEx = ix('exclusive shelf', 'read status'), iI = ix('isbn', 'isbn/uid'), iI13 = ix('isbn13');
+    iEx = ix('exclusive shelf', 'read status'), iI = ix('isbn', 'isbn/uid'), iI13 = ix('isbn13'), iB = ix('book id');
   if (iT < 0) return [];
   const v = (r, i) => (i >= 0 ? String(r[i] ?? '').trim() : '');
   const recs = [];
@@ -647,7 +703,7 @@ function parseCSV(text) {
       title, author: clean(v(r, iA).split(',')[0]) || flipAuthor(v(r, iAlf)), alt: '',
       rating: clampR(parseFloat(v(r, iR))), dates: v(r, iD).split(/[,;]/).map(parseDate).filter(Boolean),
       added: parseDate(v(r, iAd)), shelves: v(r, iSh).split(/\s*,\s*/).filter(Boolean), exclusive: v(r, iEx),
-      isbn: digits(v(r, iI)), isbn13: digits(v(r, iI13)),
+      isbn: digits(v(r, iI)), isbn13: digits(v(r, iI13)), gid: gidOf(v(r, iB)),
     });
   }
   return recs;
@@ -671,6 +727,7 @@ function dedupeBooks() {
     if (!hit) { keys.forEach(k => { if (!seen.has(k)) seen.set(k, b.id); }); continue; }
     const keep = S.books[hit];
     keep.gr = keep.gr || b.gr; keep.alt = keep.alt || b.alt;
+    if (!keep.gid && b.gid) keep.gid = b.gid;
     if (!keep.dates.length) keep.dates = b.dates;
     if (!keep.rating) keep.rating = b.rating;
     delete S.books[b.id];
@@ -680,14 +737,19 @@ function dedupeBooks() {
   }
   return merged;
 }
+// Solo entran los libros leídos (o abandonados): si alguien copia «All» o «Want to Read», lo demás queda fuera.
+const UNREAD_RE = /^(to-read|currently-reading|want[\s-]*to[\s-]*read)$/;
+function shelfInfo(r) {
+  const sh = r.shelves.map(s => clean(s).toLowerCase().replace(/\s*\(#\d+\)$/, '')).filter(Boolean);   // «to-read (#12)»
+  const ex = clean(r.exclusive).toLowerCase();
+  const dnf = sh.some(s => DNF_RE.test(s)) || DNF_RE.test(ex);
+  return { sh, dnf, skip: !dnf && (ex ? ex !== 'read' : (sh.some(s => UNREAD_RE.test(s)) && !sh.includes('read'))) };
+}
 function importRecs(recs, coverMap) {
   const res = { added: 0, updated: 0, skipped: 0, covers: 0 };
   for (const r of recs) {
-    const sh = r.shelves.map(s => clean(s).toLowerCase()).filter(Boolean);
-    const ex = clean(r.exclusive).toLowerCase();
-    const dnf = sh.some(s => DNF_RE.test(s)) || DNF_RE.test(ex);
-    const notRead = ex ? ex !== 'read' : (sh.some(s => s === 'to-read' || s === 'currently-reading') && !sh.includes('read'));
-    if (!dnf && notRead) { res.skipped++; continue; }
+    const { sh, dnf, skip } = shelfInfo(r);
+    if (skip) { res.skipped++; continue; }
     const title = clean(r.title), author = clean(r.author) || '—';
     const id = findExisting(title, r.alt, author);
     const prev = S.books[id];
@@ -699,6 +761,8 @@ function importRecs(recs, coverMap) {
       dnf, fav: sh.some(s => FAV_RE.test(s)), isbn: r.isbn || prev?.isbn || '', isbn13: r.isbn13 || prev?.isbn13 || '',
       gr: gr || prev?.gr || '', seq: prev?.seq ?? ++S.seq,
     };
+    const gid = gidOf(r.gid) || prev?.gid || '';
+    if (gid) S.books[id].gid = gid;
     if (gr && prev && prev.gr !== gr && S.covers[id]) { S.covers[id].i = 0; delete S.covers[id].none; }
     prev ? res.updated++ : res.added++;
   }
@@ -1376,16 +1440,18 @@ function setGroup(v) {
 function ingest(text, html) {
   text = String(text || '').replace(/^\uFEFF/, '');
   const map = coverMapFromHTML(html);
-  if (!text.trim() && !map.size) return note('No hay nada que cargar: pega tu lista de Goodreads o elige el archivo .csv.');
   const first = text.split('\n', 1)[0];
   const isCSV = /^"?(book id|title)"?\s*,/i.test(first) || (!first.includes('\t') && /title/i.test(first) && /author/i.test(first) && first.split(',').length > 3);
-  const recs = text.trim() ? (isCSV ? parseCSV(text) : parsePaste(text)) : [];
+  const table = isCSV ? [] : parsePasteHTML(html);
+  if (!text.trim() && !map.size && !table.length) return note('No hay nada que cargar: pega tu lista de Goodreads o elige el archivo .csv.');
+  const recs = table.length ? table : (text.trim() ? (isCSV ? parseCSV(text) : parsePaste(text)) : []);
   if (!recs.length) {
     const n = applyCoverMap(map);
     if (n) { render(); return note(`Portadas de Goodreads agregadas a ${n} libros.`); }
     if (map.size) return note(Object.keys(S.books).length ? 'Lo pegado trae portadas, pero ninguna calza con tus libros. Copia la página de tu estante Read en Goodreads.' : 'Primero carga tu lista (el CSV o pegando la tabla de My Books); después pega de nuevo para completar las portadas.');
     return note(isCSV ? 'No encontré libros en ese archivo. ¿Es el CSV de «Export Library» de Goodreads?' : 'No reconocí libros en lo pegado. Copia la tabla de «My Books» en Goodreads (con los encabezados title, author, rating…) o sube el .csv de exportación.');
   }
+  if (recs.every(r => shelfInfo(r).skip)) return note(`Lo que ${isCSV ? 'subiste' : 'pegaste'} trae ${recs.length} ${recs.length === 1 ? 'libro' : 'libros'}, pero ninguno está marcado como leído.${isCSV ? '' : ' En Goodreads, abre tu estante «Read» y copia esa página.'}`);
   if (S.demo) dropDemo();
   const res = importRecs(recs, map);
   res.covers += applyCoverMap(map);
@@ -1397,7 +1463,7 @@ function ingest(text, html) {
   if (res.covers && !res.added) return note(`Portadas de Goodreads agregadas a ${res.covers} libros.`);
   const undated = Object.values(S.books).filter(b => !b.dates.length).length;
   let msg = (res.covers ? `Portadas de Goodreads agregadas a ${res.covers} libros. ` : '') + `Cargaste ${res.added + res.updated} ${res.added + res.updated === 1 ? "libro" : "libros"}.${S.year === ALL ? "" : " En " + yearLabel() + " hay " + countYear(S.year) + "."}`;
-  if (res.skipped) msg += ` Omitimos ${res.skipped} fuera del estante «Read».`;
+  if (res.skipped) msg += ` Dejamos fuera ${res.skipped} que no ${res.skipped === 1 ? 'está marcado como leído' : 'están marcados como leídos'}.`;
   if (undated && !S.undated && S.year !== ALL) msg += ` ${undated} leídos no tienen fecha de lectura, así que no entran en ningún año.`;
   if (isCSV) msg += ' Las portadas se buscan en la web: alguna puede faltar o venir equivocada. Si ya cargaste esos libros, «Copiar y pegar» solo agrega las portadas de Goodreads, sin duplicar libros.';
   const acts = [], n = boardCount();
@@ -1609,15 +1675,36 @@ function openTile(id) {
   const where = TIER_IDS.find(k => bd[k].includes(id)) || 'pool';
   $('#dTitle').textContent = it.group ? `${it.title} (${it.members.length} libros)` : baseTitle(it.title);
   $('#dMeta').textContent = [it.author, it.rating ? '★'.repeat(it.rating) + (it.group ? ' promedio' : '') : 'sin estrellas', it.dnf ? 'DNF' : '', it.date ? fmtDate(it.date) : ''].filter(Boolean).join(' · ');
-  $('#dMembers').innerHTML = it.group ? it.members.map(m => `<li>${esc(baseTitle(m.title))}${m.rating ? ' · ' + '★'.repeat(m.rating) : ''}</li>`).join('') : '';
+  $('#dMembers').innerHTML = it.group ? it.members.map(m => `<li><a href="${esc(grLink(m))}" target="_blank" rel="noopener noreferrer" title="${esc(grText(m))}">${esc(baseTitle(m.title))}</a>${m.rating ? ' · ' + '★'.repeat(m.rating) : ''}</li>`).join('') : '';
+  const gl = $('#dGr');
+  gl.hidden = it.group;
+  if (!it.group) { gl.href = grLink(it.cover); gl.textContent = grText(it.cover); }
   $('#dMembers').hidden = !it.group;
   $('#dTier').innerHTML = [...TIERS.map(t => [t.id, tierLabel(t).replace(/\s*\n\s*/g, ' ')]), ['pool', 'Fuera de la imagen']].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
   $('#dTier').value = where;
   $('#dUrl').value = '';
   $('#dMsg').textContent = '';
+  dlgPos();
   dlgCover();
-  dlg.showModal();
+  if (!dlg.open) dlg.showModal();
 }
+// Las flechas recorren solo la fila del libro abierto, en el orden del tablero, y dan la vuelta al llegar al final.
+function dlgRow() { const bd = S.boards[boardKey()]; return (cur && TIER_IDS.map(k => bd[k]).find(r => r.includes(cur.id))) || []; }
+function dlgPos() {
+  const row = dlgRow();
+  $('#dPos').textContent = row.length ? `${row.indexOf(cur.id) + 1} de ${row.length}` : '';
+  $('#dGoPrev').disabled = $('#dGoNext').disabled = row.length < 2;
+}
+function dlgStep(d) {
+  const row = dlgRow();
+  if (row.length > 1) openTile(row[(row.indexOf(cur.id) + d + row.length) % row.length]);
+}
+$('#dGoPrev').onclick = () => dlgStep(-1);
+$('#dGoNext').onclick = () => dlgStep(1);
+dlg.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); dlgStep(e.key === 'ArrowLeft' ? -1 : 1); }
+});
 async function dlgCover() {
   const it = cur, im = $('#dImg'), ph = $('#dPh');
   ph.style.setProperty('--h', hue(it.id));
@@ -1651,7 +1738,7 @@ $('#dNone').onclick = () => {
   save(); dlgCover(); repaintBook(cur.group ? cur.id : cur.cover.id);
   $('#dMsg').textContent = 'Portada quitada: el libro se muestra con su título.';
 };
-$('#dTier').onchange = e => moveTo(cur.id, e.target.value);
+$('#dTier').onchange = e => { moveTo(cur.id, e.target.value); dlgPos(); };
 $('#dNext').onclick = async () => {
   if (cur.group) {
     const it = cur, g = gcov(it.id), ms = it.members, before = await coverFor(it);
@@ -1849,9 +1936,10 @@ async function buildImage() {
 $('#btnImg').onclick = buildImage;
 
 // ---------- descargar como página web (portadas enlazadas, nunca incrustadas) ----------
-const PAGE_CSS = ':root{color-scheme:dark;--w:clamp(54px,9.2vw,92px)}*{box-sizing:border-box}body{margin:0;background:#151412;color:#f2f0e9;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;padding:18px clamp(12px,3vw,32px) 12px}h1{margin:0;font-size:clamp(20px,3.2vw,28px);letter-spacing:-.01em}header p{margin:0;color:#a9a79c}main{margin:0 clamp(8px,3vw,32px);border:2px solid #000;background:#000}.r{display:flex;border-top:2px solid #000}.r:first-child{border-top:0}.l{flex:none;width:clamp(64px,12vw,124px);display:grid;place-items:center;text-align:center;padding:6px;color:#111;font-weight:800;font-size:clamp(11px,1.6vw,16px);white-space:pre-line;line-height:1.25}.i{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;padding:2px clamp(8px,2.5vw,40px) 2px 2px;background:#1a1a17;min-height:calc(var(--w)*1.5 + 4px)}.t{position:relative;flex:none;width:var(--w);height:calc(var(--w)*1.5);padding:0;border:0;background:#2a2a25;color:inherit;font:inherit;cursor:zoom-in;overflow:hidden}.t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.t:hover img{filter:brightness(1.12)}.t .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:5px;text-align:center;font-size:10px;line-height:1.15;overflow:hidden;overflow-wrap:break-word}.t .ph b{font-weight:700}.t .ph small{color:#bdbbb0;font-size:9px}.t .n{position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.8);color:#fff;font:700 11px/16px system-ui,sans-serif;padding:0 5px;border-radius:5px}.t:focus-visible{outline:3px solid #ffcf65;outline-offset:-3px}footer{padding:14px clamp(12px,3vw,32px) 28px;color:#a9a79c;font-size:13px}footer a{color:#ffcf65}dialog{border:0;border-radius:14px;padding:0;background:#1f1e1b;color:#f2f0e9;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.78)}.z{display:flex;gap:18px;padding:18px;align-items:flex-start}.z img{flex:none;width:min(46%,320px);max-height:calc(100vh - 130px);object-fit:contain;border-radius:6px;background:#2a2a25}.zc{flex:1;min-width:0}.z h2{margin:0 0 4px;font-size:22px;line-height:1.2;overflow-wrap:break-word}.zs{color:#ffcf65;margin:0 0 6px}.za{color:#d6d4ca;margin:0 0 12px}.zr{font-size:22px;letter-spacing:2px;color:#ffcf65;margin:0 0 6px}.zd,.zp{color:#a9a79c;margin:0 0 4px;font-size:13px}.zm{margin:10px 0 0;padding-left:20px;color:#d6d4ca;font-size:13px;max-height:38vh;overflow:auto}.zb{display:flex;gap:8px;justify-content:space-between;padding:0 18px 16px}.zb button{background:#2c2b27;color:#f2f0e9;border:1px solid #45443e;border-radius:9px;padding:8px 14px;font:inherit;cursor:pointer}.zb button:hover{border-color:#ffcf65}@media(max-width:560px){.z{flex-direction:column;align-items:center}.z img{width:min(70%,260px);max-height:46vh}.zc{width:100%}}';
+const PAGE_CSS = ':root{color-scheme:dark;--w:clamp(54px,9.2vw,92px)}*{box-sizing:border-box}body{margin:0;background:#151412;color:#f2f0e9;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;padding:18px clamp(12px,3vw,32px) 12px}h1{margin:0;font-size:clamp(20px,3.2vw,28px);letter-spacing:-.01em}header p{margin:0;color:#a9a79c}main{margin:0 clamp(8px,3vw,32px);border:2px solid #000;background:#000}.r{display:flex;border-top:2px solid #000}.r:first-child{border-top:0}.l{flex:none;width:clamp(64px,12vw,124px);display:grid;place-items:center;text-align:center;padding:6px;color:#111;font-weight:800;font-size:clamp(11px,1.6vw,16px);white-space:pre-line;line-height:1.25}.i{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;padding:2px clamp(8px,2.5vw,40px) 2px 2px;background:#1a1a17;min-height:calc(var(--w)*1.5 + 4px)}.t{position:relative;flex:none;width:var(--w);height:calc(var(--w)*1.5);padding:0;border:0;background:#2a2a25;color:inherit;font:inherit;cursor:zoom-in;overflow:hidden}.t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.t:hover img{filter:brightness(1.12)}.t .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:5px;text-align:center;font-size:10px;line-height:1.15;overflow:hidden;overflow-wrap:break-word}.t .ph b{font-weight:700}.t .ph small{color:#bdbbb0;font-size:9px}.t .n{position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.8);color:#fff;font:700 11px/16px system-ui,sans-serif;padding:0 5px;border-radius:5px}.t:focus-visible{outline:3px solid #ffcf65;outline-offset:-3px}footer{padding:14px clamp(12px,3vw,32px) 28px;color:#a9a79c;font-size:13px}footer a{color:#ffcf65}dialog{border:0;border-radius:14px;padding:0;background:#1f1e1b;color:#f2f0e9;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.78)}.z{display:flex;gap:18px;padding:18px;align-items:flex-start}.z img{flex:none;width:min(46%,320px);max-height:calc(100vh - 130px);object-fit:contain;border-radius:6px;background:#2a2a25}.zc{flex:1;min-width:0}.z h2{margin:0 0 4px;font-size:22px;line-height:1.2;overflow-wrap:break-word}.zs{color:#ffcf65;margin:0 0 6px}.za{color:#d6d4ca;margin:0 0 12px}.zr{font-size:22px;letter-spacing:2px;color:#ffcf65;margin:0 0 6px}.zd,.zp{color:#a9a79c;margin:0 0 4px;font-size:13px}.zg{margin:8px 0 0}.zg a,.zm a{color:#ffcf65}.zg a[hidden]{display:none}.zb button:disabled{opacity:.45;cursor:default}.zm{margin:10px 0 0;padding-left:20px;color:#d6d4ca;font-size:13px;max-height:38vh;overflow:auto}.zb{display:flex;gap:8px;justify-content:space-between;padding:0 18px 16px}.zb button{background:#2c2b27;color:#f2f0e9;border:1px solid #45443e;border-radius:9px;padding:8px 14px;font:inherit;cursor:pointer}.zb button:hover{border-color:#ffcf65}@media(max-width:560px){.z{flex-direction:column;align-items:center}.z img{width:min(70%,260px);max-height:46vh}.zc{width:100%}}';
 const PAGE_JS = String.raw`(function () {
-  var tiles = [].slice.call(document.querySelectorAll('.t')), z = document.getElementById('z'), cur = 0;
+  var tiles = [].slice.call(document.querySelectorAll('.t')), z = document.getElementById('z'), row = [], cur = 0;
+  var gr = function (u) { return /^https:\/\/www\.goodreads\.com\//.test(u || '') ? u : ''; };
   var el = function (id) { return document.getElementById(id); };
   // Si un enlace de portada deja de responder, se prueba el siguiente; si no queda ninguno, se ve el título.
   function fail(img) {
@@ -1862,15 +1950,15 @@ const PAGE_JS = String.raw`(function () {
   document.addEventListener('error', function (e) { var i = e.target; if (i && i.tagName === 'IMG' && i.parentNode && i.parentNode.className === 't') fail(i); }, true);
   tiles.forEach(function (t) { var i = t.querySelector('img'); if (i && i.complete && !i.naturalWidth) fail(i); });
   function show(n) {
-    cur = (n + tiles.length) % tiles.length;
-    var t = tiles[cur], d = t.dataset, img = t.querySelector('img'), zi = el('zi'), small = img ? (img.currentSrc || img.src) : '', want = cur;
+    cur = (n + row.length) % row.length;
+    var t = row[cur], d = t.dataset, img = t.querySelector('img'), zi = el('zi'), small = img ? (img.currentSrc || img.src) : '', want = t;
     zi.hidden = !small;
     if (small) {
       zi.src = small; zi.alt = d.t;
       if (d.big && d.big !== small) {
         var pre = new Image();
         pre.referrerPolicy = 'no-referrer';
-        pre.onload = function () { if (cur === want && z.open && pre.naturalWidth > 2) zi.src = d.big; };
+        pre.onload = function () { if (row[cur] === want && z.open && pre.naturalWidth > 2) zi.src = d.big; };
         pre.src = d.big;
       }
     } else zi.removeAttribute('src');
@@ -1881,17 +1969,25 @@ const PAGE_JS = String.raw`(function () {
     el('zr').textContent = r ? '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r) : 'Sin estrellas';
     el('zr').setAttribute('aria-label', r ? r + ' de 5 estrellas' : 'Sin estrellas');
     el('zd').textContent = d.d ? 'Leído el ' + d.d : ''; el('zd').hidden = !d.d;
-    el('zp').textContent = t.closest('.r').querySelector('.l').textContent.split('\n')[0] + ' · ' + (cur + 1) + ' de ' + tiles.length;
-    var zm = el('zm'); zm.textContent = ''; zm.hidden = !d.m;
-    (d.m || '').split('\n').filter(Boolean).forEach(function (s) { var li = document.createElement('li'); li.textContent = s; zm.appendChild(li); });
+    el('zp').textContent = t.closest('.r').querySelector('.l').textContent.split('\n')[0] + ' · ' + (cur + 1) + ' de ' + row.length;
+    var zg = el('zg'), g = gr(d.g); zg.hidden = !g;
+    if (g) { zg.href = g; zg.textContent = (g.indexOf('/book/show/') > 0 ? 'Ver' : 'Buscar') + ' en Goodreads ↗'; } else zg.removeAttribute('href');
+    var zm = el('zm'), ml = (d.ml || '').split('\n'); zm.textContent = ''; zm.hidden = !d.m;
+    (d.m || '').split('\n').filter(Boolean).forEach(function (s, i) {
+      var li = document.createElement('li'), u = gr(ml[i]);
+      if (u) { var a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = s; li.appendChild(a); } else li.textContent = s;
+      zm.appendChild(li);
+    });
+    el('zprev').disabled = el('znext').disabled = row.length < 2;
     if (!z.open) z.showModal();
   }
-  tiles.forEach(function (t, i) { t.addEventListener('click', function () { show(i); }); });
+  // Las flechas recorren solo la fila del libro elegido.
+  tiles.forEach(function (t) { t.addEventListener('click', function () { row = [].slice.call(t.parentNode.querySelectorAll('.t')); show(row.indexOf(t)); }); });
   el('zprev').onclick = function () { show(cur - 1); };
   el('znext').onclick = function () { show(cur + 1); };
   el('zclose').onclick = function () { z.close(); };
   z.addEventListener('click', function (e) { if (e.target === z) z.close(); });
-  z.addEventListener('close', function () { if (tiles[cur]) tiles[cur].focus(); });
+  z.addEventListener('close', function () { if (row[cur]) row[cur].focus(); });
   document.addEventListener('keydown', function (e) { if (!z.open) return; if (e.key === 'ArrowLeft') show(cur - 1); if (e.key === 'ArrowRight') show(cur + 1); });
 })();`;
 const fileBase = () => `lecturas-${S.year === ALL ? 'todas' : S.year}${clean(S.name) ? '-' + slug(S.name) : ''}`;
@@ -1912,9 +2008,10 @@ async function makeHTML() {
     const alts = u && !it.group ? candList(b).filter(x => x !== u && linkOk(x)).slice(0, 2) : [];
     const read = it.group ? '' : (b.dates.slice().sort().pop() || '');
     const mem = it.group ? it.members.map(m => baseTitle(m.title) + (m.rating ? ` · ${m.rating} ★` : '')).join('\n') : '';
+    const go = it.group ? '' : grLink(b), mlinks = it.group ? it.members.map(grLink).join('\n') : '';
     return `<button class="t" type="button" data-t="${esc(name)}" data-a="${esc(it.author)}" data-r="${it.rating || 0}"` +
       (sg ? ` data-s="${esc(`${sg.name} #${sg.num}`)}"` : '') + (read ? ` data-d="${esc(fmtDate(read))}"` : '') +
-      (u ? ` data-big="${esc(bigCover(u))}"` : '') + (mem ? ` data-m="${esc(mem)}"` : '') + '>' +
+      (u ? ` data-big="${esc(bigCover(u))}"` : '') + (go ? ` data-g="${esc(go)}"` : '') + (mem ? ` data-m="${esc(mem)}" data-ml="${esc(mlinks)}"` : '') + '>' +
       `<span class="ph"><b>${esc(name)}</b><small>${esc(it.author)}</small></span>` +
       (u ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(u)}"${alts.length ? ` data-alt="${esc(alts.join(' '))}"` : ''} alt="${esc(`${name} — ${it.author}`)}">` : '') +
       (it.group ? `<i class="n">×${it.members.length}</i>` : '') + '</button>';
@@ -1928,17 +2025,17 @@ async function makeHTML() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="generator" content="tier-list-lecturas v6.5">
+<meta name="generator" content="tier-list-lecturas v6.6">
 <title>${esc(title)}</title>
 <style>${PAGE_CSS}</style>
 </head>
 <body>
-<header><h1>${esc(title)}</h1><p>${n} ${n === 1 ? 'libro' : 'libros'} · haz clic en un libro para verlo en grande</p></header>
+<header><h1>${esc(title)}</h1><p>${n} ${n === 1 ? 'libro' : 'libros'} · haz clic en un libro para verlo en grande; las flechas recorren su fila</p></header>
 <main>
 ${rows}
 </main>
 <footer>${foot}</footer>
-<dialog id="z" aria-label="Libro"><div class="z"><img id="zi" alt="" referrerpolicy="no-referrer"><div class="zc"><h2 id="zt"></h2><p class="zs" id="zs"></p><p class="za" id="za"></p><p class="zr" id="zr"></p><p class="zd" id="zd"></p><p class="zp" id="zp"></p><ol class="zm" id="zm"></ol></div></div><div class="zb"><button type="button" id="zprev">← Anterior</button><button type="button" id="zclose">Cerrar</button><button type="button" id="znext">Siguiente →</button></div></dialog>
+<dialog id="z" aria-label="Libro"><div class="z"><img id="zi" alt="" referrerpolicy="no-referrer"><div class="zc"><h2 id="zt"></h2><p class="zs" id="zs"></p><p class="za" id="za"></p><p class="zr" id="zr"></p><p class="zd" id="zd"></p><p class="zp" id="zp"></p><ol class="zm" id="zm"></ol><p class="zg"><a id="zg" target="_blank" rel="noopener noreferrer"></a></p></div></div><div class="zb"><button type="button" id="zprev">← Anterior</button><button type="button" id="zclose">Cerrar</button><button type="button" id="znext">Siguiente →</button></div></dialog>
 <scr` + `ipt>${PAGE_JS}</scr` + `ipt>
 </body>
 </html>
@@ -1954,7 +2051,7 @@ $('#btnHtml').onclick = async () => {
     const a = document.createElement('a');
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    note(`Página descargada: ${name}, con ${n} ${n === 1 ? 'libro' : 'libros'}. Ábrela con doble clic; al hacer clic en un libro se ve en grande. Las portadas van enlazadas, no incrustadas, así que necesita internet.` +
+    note(`Página descargada: ${name}, con ${n} ${n === 1 ? 'libro' : 'libros'}. Ábrela con doble clic; al hacer clic en un libro se ve en grande, con su enlace a Goodreads y flechas para recorrer su fila. Las portadas van enlazadas, no incrustadas, así que necesita internet.` +
       (miss ? ` ${miss} ${miss === 1 ? 'libro va' : 'libros van'} con su título porque no ${miss === 1 ? 'tiene' : 'tienen'} una portada con enlace.` : '') +
       (IN_APP ? ' Si la descarga no parte, abre esta página en Chrome o Safari.' : ''));
   } catch (e) { note('No pude crear la página: ' + e.message); }
@@ -1999,7 +2096,7 @@ $('#imp').open = !Object.keys(S.books).length;
 render();
 if (IN_APP) $('#inapp').hidden = false;
 if (S.demo) demoNote();
-window.__tierlist = { state: () => S, parsePaste, parseCSV, seriesMap, items: () => ITEMS, adopt, loadDemo, makePNG, isbnClash, sagaOrder, groupSagas, makeHTML };
+window.__tierlist = { state: () => S, parsePaste, parseCSV, seriesMap, items: () => ITEMS, adopt, loadDemo, makePNG, isbnClash, sagaOrder, groupSagas, makeHTML, parsePasteHTML, grLink };
 }
 </script>
 </body>

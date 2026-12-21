@@ -8,7 +8,7 @@ Genovencio, la calavera que lee el libro amarillo, te recibe en la portada. Cuan
 
 Elige una de las tres opciones para ver sus instrucciones. En la portada, **Traer mi lista** abre directamente la primera y **Ver tutorial** muestra un video de 22 segundos.
 
-- **Copiar y pegar.** En el computador, abre *My Books* → *Read* en Goodreads. Al final de la página, elige 100 en *per page* y ordena por *Date read* de más reciente a más antiguo (*desc.*). Selecciona todo con Ctrl+A, copia con Ctrl+C y pega aquí con Ctrl+V. En Mac usa ⌘. Así llegan tus libros, estrellas y portadas. Si necesitas más páginas, repite el proceso con cada una.
+- **Copiar y pegar.** En el computador, abre *My Books* → *Read* en Goodreads. Al final de la página, elige 100 en *per page* y ordena por *Date read* de más reciente a más antiguo (*desc.*). Selecciona todo con Ctrl+A, copia con Ctrl+C y pega aquí con Ctrl+V. En Mac usa ⌘. Así llegan tus libros, estrellas y portadas. Si necesitas más páginas, repite el proceso con cada una. Funciona en Chrome, Edge, Firefox y Safari. Entran solo los libros marcados como leídos, aunque copies el estante *All* o *Want to Read*.
 - **Subir un CSV.** En [Import and export de Goodreads](https://www.goodreads.com/review/import), pulsa *Export Library*. Descarga `goodreads_library_export.csv` y súbelo o arrástralo a la página. Las portadas se buscan en la web. Si falta alguna o es incorrecta, puedes pegar el estante después para traer las de Goodreads sin duplicar libros.
 - **Agregar a mano.** Escribe un título, añade el autor si quieres, elige las estrellas y pulsa **Agregar**.
 
@@ -22,18 +22,18 @@ Cuando Goodreads indica cuándo agregaste los libros, puedes elegir **Filtrar po
 
 ## Ordenar, guardar y compartir
 
-Arrastra las portadas entre filas. Los libros sin estrellas quedan en **Fuera de la imagen** y puedes moverlos al tablero. Si falta una portada, pulsa **Traer portada**. Al seleccionar un libro puedes ver de dónde salió la imagen, cambiarla, subir otra o quitarla.
+Arrastra las portadas entre filas. Los libros sin estrellas quedan en **Fuera de la imagen** y puedes moverlos al tablero. Si falta una portada, pulsa **Traer portada**. Al seleccionar un libro puedes ver de dónde salió la imagen, cambiarla, subir otra o quitarla. **Ver en Goodreads** abre la página del libro, y las flechas ← y → pasan a los demás libros de la misma fila.
 
 En **Todos los años**, los libros de una misma saga parten juntos y en orden dentro de su fila. **Ordenar por saga** hace lo mismo en cualquier vista sin cambiar ningún libro de fila, y se puede deshacer. No es lo mismo que **Juntar sagas**, que deja una sola portada por saga.
 
-Pulsa **Crear imagen** y descarga un PNG o un JPG. **Descargar HTML** baja la tier list como una página web que se abre con doble clic: al hacer clic en un libro, su portada se ve en grande con el título, el autor, las estrellas y la fecha de lectura. En esa página las portadas van enlazadas, no incrustadas, así que necesita conexión a internet. Para seguir editando en otro navegador, usa **Guardar respaldo** y luego **Abrir respaldo**. **Limpiar todo** borra la lista guardada en ese navegador tras pedir confirmación.
+Pulsa **Crear imagen** y descarga un PNG o un JPG. **Descargar HTML** baja la tier list como una página web que se abre con doble clic: al hacer clic en un libro, su portada se ve en grande con el título, el autor, las estrellas, la fecha de lectura y su enlace a Goodreads, y las flechas recorren los libros de esa fila. En esa página las portadas van enlazadas, no incrustadas, así que necesita conexión a internet. Para seguir editando en otro navegador, usa **Guardar respaldo** y luego **Abrir respaldo**. **Limpiar todo** borra la lista guardada en ese navegador tras pedir confirmación.
 
 ## Privacidad
 
 - La lista se guarda solo en el navegador de cada persona (`localStorage`). No hay servidor propio, registro ni analítica.
-- Del archivo de Goodreads se leen título, autor, ISBN, estrellas, fechas y estantes. Las reseñas y las notas privadas no se leen ni se guardan.
+- De Goodreads se leen título, autor, ISBN, estrellas, fechas, estantes y el número del libro, que sirve para enlazar su página. Las reseñas y las notas privadas no se leen ni se guardan.
 - Para buscar portadas se consultan títulos, autores e ISBN en Open Library, Amazon y Google Books. Al armar la imagen, algunas portadas pasan por el servicio de imágenes wsrv.nl.
-- La página que baja **Descargar HTML** contiene lo que se ve en el tablero: títulos, autores, estrellas, fechas de lectura y los enlaces de las portadas.
+- La página que baja **Descargar HTML** contiene lo que se ve en el tablero: títulos, autores, estrellas, fechas de lectura, los enlaces de las portadas y el enlace de cada libro en Goodreads.
 
 ## Limitaciones
 
