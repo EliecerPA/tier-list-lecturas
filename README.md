@@ -24,19 +24,23 @@ Cuando Goodreads indica cuándo agregaste los libros, puedes elegir **Filtrar po
 
 Arrastra las portadas entre filas. Los libros sin estrellas quedan en **Fuera de la imagen** y puedes moverlos al tablero. Si falta una portada, pulsa **Traer portada**. Al seleccionar un libro puedes ver de dónde salió la imagen, cambiarla, subir otra o quitarla.
 
-Pulsa **Crear imagen** y descarga un PNG o un JPG. Para seguir editando en otro navegador, usa **Guardar respaldo** y luego **Abrir respaldo**. **Limpiar todo** borra la lista guardada en ese navegador tras pedir confirmación.
+En **Todos los años**, los libros de una misma saga parten juntos y en orden dentro de su fila. **Ordenar por saga** hace lo mismo en cualquier vista sin cambiar ningún libro de fila, y se puede deshacer. No es lo mismo que **Juntar sagas**, que deja una sola portada por saga.
+
+Pulsa **Crear imagen** y descarga un PNG o un JPG. **Descargar HTML** baja la tier list como una página web que se abre con doble clic: al hacer clic en un libro, su portada se ve en grande con el título, el autor, las estrellas y la fecha de lectura. En esa página las portadas van enlazadas, no incrustadas, así que necesita conexión a internet. Para seguir editando en otro navegador, usa **Guardar respaldo** y luego **Abrir respaldo**. **Limpiar todo** borra la lista guardada en ese navegador tras pedir confirmación.
 
 ## Privacidad
 
 - La lista se guarda solo en el navegador de cada persona (`localStorage`). No hay servidor propio, registro ni analítica.
 - Del archivo de Goodreads se leen título, autor, ISBN, estrellas, fechas y estantes. Las reseñas y las notas privadas no se leen ni se guardan.
 - Para buscar portadas se consultan títulos, autores e ISBN en Open Library, Amazon y Google Books. Al armar la imagen, algunas portadas pasan por el servicio de imágenes wsrv.nl.
+- La página que baja **Descargar HTML** contiene lo que se ve en el tablero: títulos, autores, estrellas, fechas de lectura y los enlaces de las portadas.
 
 ## Limitaciones
 
 - Goodreads solo permite exportar desde su sitio web, no desde la aplicación del teléfono. En el teléfono hay que abrir el sitio en el navegador y pedir la versión de escritorio.
 - Goodreads no tiene una interfaz pública: sus portadas exactas solo llegan cuando cada persona copia y pega su estante.
 - Las portadas dependen de servicios de terceros que pueden cambiar sin aviso. Las que se buscan automáticamente (Open Library, Amazon y Google Books) a veces son de otra edición y, rara vez, de otro libro: la herramienta descarta las que Open Library asocia a otro título, pero no puede detectarlas todas. Si una portada falta o no corresponde, se puede cambiar, subir o quitar desde la ficha del libro.
+- En la página descargada con **Descargar HTML**, cada portada es un enlace a Goodreads, Open Library u otro sitio. Si un enlace deja de responder, ese libro aparece con su título.
 - El navegador interno de algunas aplicaciones (Instagram, LinkedIn) puede bloquear la descarga de la imagen. La página lo avisa y sugiere abrirla en Chrome o Safari.
 
 ## Desarrollo

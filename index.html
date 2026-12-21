@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tier list de lecturas · tu año de libros en una imagen</title>
 <meta name="description" content="Convierte tus lecturas del año en una tier list: trae tu lista de Goodreads, ordena arrastrando las portadas y descarga la imagen. Gratis, sin registro y sin subir tus datos.">
-<meta name="generator" content="tier-list-lecturas v6.4">
+<meta name="generator" content="tier-list-lecturas v6.5">
 <meta name="theme-color" content="#151412">
 <link rel="canonical" href="https://eliecerpa.github.io/tier-list-lecturas/">
 <meta property="og:type" content="website">
@@ -69,6 +69,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--acc);fl
   <nav class="entry"><button id="watch" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z" fill="currentColor" stroke="none"/></svg> Ver tutorial</button><label class="btn file" title="Abrir respaldo" aria-label="Abrir respaldo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M3 18V6q0-2 2-2h5l2 3h7q2 0 2 2v1H7l-3 10h15l3-10h-2"/></svg> Abrir respaldo<input type="file" id="loadBack" accept=".json,application/json" aria-label="Abrir respaldo"></label></nav>
   <div class="acts work">
     <button id="btnUndo" type="button" disabled>Deshacer</button>
+    <button id="btnHtml" type="button" title="Descarga la tier list como página web: al hacer clic en un libro, su portada se ve en grande" aria-label="Descargar HTML"><span class="wide">Descargar </span>HTML</button>
     <button id="btnImg" type="button" class="primary">Crear imagen</button>
   </div>
 </header>
@@ -286,6 +287,8 @@ body:not(.loaded) footer.wrap{border-top:1px solid #383530;margin-top:32px}
 #note button{min-height:32px;padding:4px 10px;margin:4px 0 0 8px;font-size:13px}
 .lnk{min-height:0;padding:0;border:0;background:none;color:#ffbf7f;text-decoration:underline;font-size:inherit}
 .lnk:hover{background:none;color:var(--acc)}
+.acts{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:480px){#btnHtml .wide{display:none}}
 </style>
 <section class="wrap work">
   <div class="bar">
@@ -295,6 +298,7 @@ body:not(.loaded) footer.wrap{border-top:1px solid #383530;margin-top:32px}
     <label>Máximo <input type="number" id="cap" min="5" max="300" step="1"></label>
     <button id="btnCap" type="button" title="Deja en la imagen solo el máximo: conserva favoritos y 5 estrellas y recorta las demás filas en proporción. El resto queda abajo, en «Fuera de la imagen»">Recortar al máximo</button>
     <button id="btnReset" type="button">Reordenar por estrellas</button>
+    <button id="btnSaga" type="button" title="Deja juntos y en orden los libros de cada saga dentro de su fila. Ningún libro cambia de fila">Ordenar por saga</button>
     <button id="btnWipeTop" type="button" class="wipe" title="Borra de este navegador la lista, el orden y las portadas guardadas">Limpiar todo</button>
     <label>Tamaño <input type="range" id="size" min="52" max="120" step="4"></label>
     <span class="count" id="count"></span>
@@ -313,6 +317,7 @@ body:not(.loaded) footer.wrap{border-top:1px solid #383530;margin-top:32px}
 .label{flex:0 0 clamp(94px,11vw,128px);background:var(--c);color:#1a1a17;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 5px;font-weight:800;font-size:clamp(12px,1.7vw,19px);line-height:1.25;white-space:pre-line;overflow-wrap:break-word;cursor:text;outline:none}
 .label:focus{box-shadow:inset 0 0 0 3px #1a1a17}
 .items{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;padding:2px;min-height:calc(var(--w)*1.5 + 4px)}
+@media(min-width:801px){.items{padding-right:clamp(24px,2.5vw,40px)}}
 .items:empty::before{content:attr(data-empty);color:#66655d;font-size:13px;align-self:center;padding:0 12px}
 .tile{position:relative;flex:none;width:var(--w);height:calc(var(--w)*1.5);background:#2a2a25;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -824,6 +829,50 @@ function seriesMap(books) {
   return out;
 }
 
+// ---------- orden por sagas dentro de una fila ----------
+const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12 };
+const NUM_RE = new RegExp(`\\b(?:vol(?:ume|umen)?\\.?|tomo|book|libro|part|parte)\\s*(\\d+(?:\\.\\d+)?|${NUMW}|[ivx]{1,4})\\b`, 'i');
+// Tomo de un libro cuya saga se reconoció sin «#N» en el título ("… The Wandering Inn, Book 21", "Libro III").
+function volNum(title) {
+  const m = String(title).match(NUM_RE);
+  if (!m) return 999;
+  const k = m[1].toLowerCase();
+  return parseFloat(k) || WNUM[k] || ROMAN[k] || 999;
+}
+// id del libro → { key: saga, pos: lugar dentro de la saga }. Usa las mismas sagas que «Juntar sagas».
+function sagaOrder(books) {
+  const sm = seriesMap(books), by = new Map(), out = new Map();
+  for (const b of books) {
+    const g = sm.get(b.id);
+    if (!g) continue;
+    if (!by.has(g.key)) by.set(g.key, []);
+    by.get(g.key).push({ id: b.id, sub: norm(seriesOf(b.title)?.name || ''), num: g.num === 999 ? volNum(baseTitle(b.title)) : g.num });
+  }
+  for (const [key, list] of by) {
+    // Si dos nombres de serie repiten número (Crónicas #1 y Leyendas #1), son series distintas de la misma saga: van una tras otra.
+    const seen = new Map();
+    let clash = false;
+    for (const m of list) { if (m.num !== 999 && seen.has(m.num) && seen.get(m.num) !== m.sub) clash = true; seen.set(m.num, m.sub); }
+    list.sort((p, q) => (clash ? p.sub.localeCompare(q.sub) : 0) || p.num - q.num || p.sub.localeCompare(q.sub));
+    list.forEach((m, i) => out.set(m.id, { key, pos: i }));
+  }
+  return out;
+}
+// Junta cada saga en el lugar de su primer libro, en orden de tomo. El resto conserva su orden.
+function groupSagas(ids, so) {
+  const first = new Map();
+  ids.forEach((id, i) => { const g = so.get(id); if (g && !first.has(g.key)) first.set(g.key, i); });
+  return ids.map((id, i) => { const g = so.get(id); return { id, a: g ? first.get(g.key) : i, b: g ? g.pos : 0 }; })
+    .sort((p, q) => p.a - q.a || p.b - q.b).map(x => x.id);
+}
+// Pone un libro nuevo junto a los de su saga que ya están en la fila; si no hay, al final.
+function placeNear(list, id, so) {
+  const g = so.get(id);
+  let at = -1;
+  if (g) list.forEach((x, i) => { const h = so.get(x); if (h && h.key === g.key && (h.pos < g.pos || at < 0)) at = h.pos < g.pos ? i + 1 : i; });
+  if (at < 0) list.push(id); else list.splice(at, 0, id);
+}
+
 // ---------- ítems del tablero (libros o sagas) ----------
 let ITEMS = new Map();
 const byDate = (a, b) => (a.date || '').localeCompare(b.date || '') || a.title.localeCompare(b.title);
@@ -891,7 +940,11 @@ function getBoard() {
     if (!TIER_IDS.includes(key)) { delete bd[key]; continue; }
     bd[key] = bd[key].filter(id => ITEMS.has(id) && !seen.has(id) && seen.add(id));
   }
-  for (const it of [...ITEMS.values()].filter(it => !seen.has(it.id)).sort(byDate)) bd[defTier(it)].push(it.id);
+  const fresh = [...ITEMS.values()].filter(it => !seen.has(it.id)).sort(byDate);
+  // En «Todos los años» casi nada tiene fecha de lectura: las sagas parten juntas dentro de cada fila.
+  const so = (fresh.length || isNew) && S.year === ALL && !S.group ? sagaOrder([...ITEMS.values()].map(it => it.cover)) : null;
+  for (const it of fresh) { if (so) placeNear(bd[defTier(it)], it.id, so); else bd[defTier(it)].push(it.id); }
+  if (so && isNew) for (const key of TIER_IDS) bd[key] = groupSagas(bd[key], so);
   return bd;
 }
 
@@ -1183,6 +1236,8 @@ function syncBar() {
   const miss = pending.size ? 0 : TIERS.flatMap(t => bd[t.id]).filter(id => noCover.has(id)).length;
   $('#btnBack').hidden = !poolRated().length;
   $('#btnImg').disabled = !n;
+  $('#btnSaga').hidden = S.group;
+  $('#btnHtml').disabled = !n;
   $('#count').innerHTML = `En la imagen: <b>${n}</b> · Fuera: ${bd.pool.length}` + (n > S.cap ? ` · <span class="warn">${n - S.cap} sobre el máximo</span>` : '') +
     (miss ? ` · <button type="button" class="lnk" id="btnMiss">${miss} sin portada</button>` : '') + '<span id="prog"></span>';
   showProgress();
@@ -1501,6 +1556,16 @@ $('#size').oninput = e => { S.size = +e.target.value; document.documentElement.s
 $('#btnCap').onclick = propose;
 $('#btnReset').onclick = () => { pushUndo(); delete S.boards[boardKey()]; noSeed = true; render(); note('Reordenado según tus estrellas de Goodreads.'); };
 $('#btnUndo').onclick = doUndo;
+$('#btnSaga').onclick = () => {
+  const bd = S.boards[boardKey()], so = S.group ? new Map() : sagaOrder([...ITEMS.values()].map(it => it.cover));
+  if (!bd || !so.size) return note('No encontré sagas con dos o más libros en esta vista.');
+  const was = JSON.stringify(bd);
+  pushUndo();
+  for (const key of TIER_IDS) bd[key] = groupSagas(bd[key] || [], so);
+  if (JSON.stringify(bd) === was) { undo.pop(); syncUndo(); return note('Las sagas ya estaban juntas y en orden.'); }
+  save(); render();
+  note('Sagas ordenadas: cada una quedó junta y en orden dentro de su fila. Ningún libro cambió de fila.', [['Deshacer', doUndo]]);
+};
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest?.('input,textarea,[contenteditable="true"]')) { e.preventDefault(); doUndo(); }
 });
@@ -1713,10 +1778,10 @@ async function exportImg(it) {
 async function makePNG() {
   buildItems();
   const bd = getBoard();
-  const W = 72, H = 108, G = 2, LW = 124, PER = 14, HEAD = 58;
+  const W = 72, H = 108, G = 2, LW = 124, PER = 14, HEAD = 58, RM = 28; // RM: espacio libre a la derecha
   const n = boardCount();
   const title = (clean(S.name) ? clean(S.name) + ' · ' : '') + (S.year === ALL ? 'Todas las lecturas' : `Lecturas ${S.year}`);
-  const width = LW + G + PER * (W + G);
+  const width = LW + G + PER * (W + G) + RM;
   const rowH = t => Math.max(1, Math.ceil(bd[t.id].length / PER)) * (H + G) + G;
   const FOOT = S.credit ? 28 : 0;
   const body = HEAD + TIERS.reduce((s, t) => s + 2 + rowH(t), 0), height = body + FOOT;
@@ -1782,6 +1847,119 @@ async function buildImage() {
   finally { btn.disabled = false; btn.textContent = 'Crear imagen'; }
 }
 $('#btnImg').onclick = buildImage;
+
+// ---------- descargar como página web (portadas enlazadas, nunca incrustadas) ----------
+const PAGE_CSS = ':root{color-scheme:dark;--w:clamp(54px,9.2vw,92px)}*{box-sizing:border-box}body{margin:0;background:#151412;color:#f2f0e9;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;padding:18px clamp(12px,3vw,32px) 12px}h1{margin:0;font-size:clamp(20px,3.2vw,28px);letter-spacing:-.01em}header p{margin:0;color:#a9a79c}main{margin:0 clamp(8px,3vw,32px);border:2px solid #000;background:#000}.r{display:flex;border-top:2px solid #000}.r:first-child{border-top:0}.l{flex:none;width:clamp(64px,12vw,124px);display:grid;place-items:center;text-align:center;padding:6px;color:#111;font-weight:800;font-size:clamp(11px,1.6vw,16px);white-space:pre-line;line-height:1.25}.i{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;padding:2px clamp(8px,2.5vw,40px) 2px 2px;background:#1a1a17;min-height:calc(var(--w)*1.5 + 4px)}.t{position:relative;flex:none;width:var(--w);height:calc(var(--w)*1.5);padding:0;border:0;background:#2a2a25;color:inherit;font:inherit;cursor:zoom-in;overflow:hidden}.t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.t:hover img{filter:brightness(1.12)}.t .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:5px;text-align:center;font-size:10px;line-height:1.15;overflow:hidden;overflow-wrap:break-word}.t .ph b{font-weight:700}.t .ph small{color:#bdbbb0;font-size:9px}.t .n{position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.8);color:#fff;font:700 11px/16px system-ui,sans-serif;padding:0 5px;border-radius:5px}.t:focus-visible{outline:3px solid #ffcf65;outline-offset:-3px}footer{padding:14px clamp(12px,3vw,32px) 28px;color:#a9a79c;font-size:13px}footer a{color:#ffcf65}dialog{border:0;border-radius:14px;padding:0;background:#1f1e1b;color:#f2f0e9;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.78)}.z{display:flex;gap:18px;padding:18px;align-items:flex-start}.z img{flex:none;width:min(46%,320px);max-height:calc(100vh - 130px);object-fit:contain;border-radius:6px;background:#2a2a25}.zc{flex:1;min-width:0}.z h2{margin:0 0 4px;font-size:22px;line-height:1.2;overflow-wrap:break-word}.zs{color:#ffcf65;margin:0 0 6px}.za{color:#d6d4ca;margin:0 0 12px}.zr{font-size:22px;letter-spacing:2px;color:#ffcf65;margin:0 0 6px}.zd,.zp{color:#a9a79c;margin:0 0 4px;font-size:13px}.zm{margin:10px 0 0;padding-left:20px;color:#d6d4ca;font-size:13px;max-height:38vh;overflow:auto}.zb{display:flex;gap:8px;justify-content:space-between;padding:0 18px 16px}.zb button{background:#2c2b27;color:#f2f0e9;border:1px solid #45443e;border-radius:9px;padding:8px 14px;font:inherit;cursor:pointer}.zb button:hover{border-color:#ffcf65}@media(max-width:560px){.z{flex-direction:column;align-items:center}.z img{width:min(70%,260px);max-height:46vh}.zc{width:100%}}';
+const PAGE_JS = String.raw`(function () {
+  var tiles = [].slice.call(document.querySelectorAll('.t')), z = document.getElementById('z'), cur = 0;
+  var el = function (id) { return document.getElementById(id); };
+  // Si un enlace de portada deja de responder, se prueba el siguiente; si no queda ninguno, se ve el título.
+  function fail(img) {
+    var alt = (img.getAttribute('data-alt') || '').split(' ').filter(Boolean);
+    if (alt.length) { img.setAttribute('data-alt', alt.slice(1).join(' ')); img.src = alt[0]; }
+    else if (img.parentNode) img.parentNode.removeChild(img);
+  }
+  document.addEventListener('error', function (e) { var i = e.target; if (i && i.tagName === 'IMG' && i.parentNode && i.parentNode.className === 't') fail(i); }, true);
+  tiles.forEach(function (t) { var i = t.querySelector('img'); if (i && i.complete && !i.naturalWidth) fail(i); });
+  function show(n) {
+    cur = (n + tiles.length) % tiles.length;
+    var t = tiles[cur], d = t.dataset, img = t.querySelector('img'), zi = el('zi'), small = img ? (img.currentSrc || img.src) : '', want = cur;
+    zi.hidden = !small;
+    if (small) {
+      zi.src = small; zi.alt = d.t;
+      if (d.big && d.big !== small) {
+        var pre = new Image();
+        pre.referrerPolicy = 'no-referrer';
+        pre.onload = function () { if (cur === want && z.open && pre.naturalWidth > 2) zi.src = d.big; };
+        pre.src = d.big;
+      }
+    } else zi.removeAttribute('src');
+    el('zt').textContent = d.t;
+    el('zs').textContent = d.s || ''; el('zs').hidden = !d.s;
+    el('za').textContent = d.a || ''; el('za').hidden = !d.a;
+    var r = +d.r || 0;
+    el('zr').textContent = r ? '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r) : 'Sin estrellas';
+    el('zr').setAttribute('aria-label', r ? r + ' de 5 estrellas' : 'Sin estrellas');
+    el('zd').textContent = d.d ? 'Leído el ' + d.d : ''; el('zd').hidden = !d.d;
+    el('zp').textContent = t.closest('.r').querySelector('.l').textContent.split('\n')[0] + ' · ' + (cur + 1) + ' de ' + tiles.length;
+    var zm = el('zm'); zm.textContent = ''; zm.hidden = !d.m;
+    (d.m || '').split('\n').filter(Boolean).forEach(function (s) { var li = document.createElement('li'); li.textContent = s; zm.appendChild(li); });
+    if (!z.open) z.showModal();
+  }
+  tiles.forEach(function (t, i) { t.addEventListener('click', function () { show(i); }); });
+  el('zprev').onclick = function () { show(cur - 1); };
+  el('znext').onclick = function () { show(cur + 1); };
+  el('zclose').onclick = function () { z.close(); };
+  z.addEventListener('click', function (e) { if (e.target === z) z.close(); });
+  z.addEventListener('close', function () { if (tiles[cur]) tiles[cur].focus(); });
+  document.addEventListener('keydown', function (e) { if (!z.open) return; if (e.key === 'ArrowLeft') show(cur - 1); if (e.key === 'ArrowRight') show(cur + 1); });
+})();`;
+const fileBase = () => `lecturas-${S.year === ALL ? 'todas' : S.year}${clean(S.name) ? '-' + slug(S.name) : ''}`;
+const linkOk = u => /^https?:\/\/\S+$/i.test(u);
+// Enlace a la portada en grande: Goodreads sin el sufijo de tamaño; Open Library en tamaño L.
+const bigCover = u => ckey(u).replace(/(covers\.openlibrary\.org\/b\/(?:id|isbn|olid)\/[^/]+)-M\.jpg/i, '$1-L.jpg');
+async function makeHTML() {
+  buildItems();
+  const bd = getBoard(), n = boardCount();
+  const title = (clean(S.name) ? clean(S.name) + ' · ' : '') + (S.year === ALL ? 'Todas las lecturas' : `Lecturas ${S.year}`);
+  const ids = TIERS.flatMap(t => bd[t.id]);
+  const urls = new Map(await Promise.all(ids.map(async id => { const u = await coverFor(ITEMS.get(id)); return [id, u && linkOk(u) ? u : '']; })));
+  let miss = 0;
+  const tile = id => {
+    const it = ITEMS.get(id), u = urls.get(id), b = it.cover, sg = it.group ? null : seriesOf(it.title);
+    if (!u) miss++;
+    const name = it.group ? it.title : baseTitle(it.title);
+    const alts = u && !it.group ? candList(b).filter(x => x !== u && linkOk(x)).slice(0, 2) : [];
+    const read = it.group ? '' : (b.dates.slice().sort().pop() || '');
+    const mem = it.group ? it.members.map(m => baseTitle(m.title) + (m.rating ? ` · ${m.rating} ★` : '')).join('\n') : '';
+    return `<button class="t" type="button" data-t="${esc(name)}" data-a="${esc(it.author)}" data-r="${it.rating || 0}"` +
+      (sg ? ` data-s="${esc(`${sg.name} #${sg.num}`)}"` : '') + (read ? ` data-d="${esc(fmtDate(read))}"` : '') +
+      (u ? ` data-big="${esc(bigCover(u))}"` : '') + (mem ? ` data-m="${esc(mem)}"` : '') + '>' +
+      `<span class="ph"><b>${esc(name)}</b><small>${esc(it.author)}</small></span>` +
+      (u ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(u)}"${alts.length ? ` data-alt="${esc(alts.join(' '))}"` : ''} alt="${esc(`${name} — ${it.author}`)}">` : '') +
+      (it.group ? `<i class="n">×${it.members.length}</i>` : '') + '</button>';
+  };
+  const rows = TIERS.map(t => `<section class="r"><div class="l" style="background:${t.color}">${esc(tierLabel(t))}</div><div class="i">${bd[t.id].map(tile).join('')}</div></section>`).join('\n');
+  const foot = 'Las portadas se cargan desde internet (Goodreads, Open Library y otros sitios): esta página necesita conexión para mostrarlas.' +
+    (S.credit ? ` Haz la tuya en <a href="https://${esc(siteAddr())}/">${esc(siteAddr())}</a>.` : '');
+  const html = `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="generator" content="tier-list-lecturas v6.5">
+<title>${esc(title)}</title>
+<style>${PAGE_CSS}</style>
+</head>
+<body>
+<header><h1>${esc(title)}</h1><p>${n} ${n === 1 ? 'libro' : 'libros'} · haz clic en un libro para verlo en grande</p></header>
+<main>
+${rows}
+</main>
+<footer>${foot}</footer>
+<dialog id="z" aria-label="Libro"><div class="z"><img id="zi" alt="" referrerpolicy="no-referrer"><div class="zc"><h2 id="zt"></h2><p class="zs" id="zs"></p><p class="za" id="za"></p><p class="zr" id="zr"></p><p class="zd" id="zd"></p><p class="zp" id="zp"></p><ol class="zm" id="zm"></ol></div></div><div class="zb"><button type="button" id="zprev">← Anterior</button><button type="button" id="zclose">Cerrar</button><button type="button" id="znext">Siguiente →</button></div></dialog>
+<scr` + `ipt>${PAGE_JS}</scr` + `ipt>
+</body>
+</html>
+`;
+  return { html, n, miss, name: fileBase() + '.html' };
+}
+$('#btnHtml').onclick = async () => {
+  const btn = $('#btnHtml'), label = btn.innerHTML;
+  btn.disabled = true; btn.textContent = 'Creando…';
+  try {
+    const { html, n, miss, name } = await makeHTML();
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    note(`Página descargada: ${name}, con ${n} ${n === 1 ? 'libro' : 'libros'}. Ábrela con doble clic; al hacer clic en un libro se ve en grande. Las portadas van enlazadas, no incrustadas, así que necesita internet.` +
+      (miss ? ` ${miss} ${miss === 1 ? 'libro va' : 'libros van'} con su título porque no ${miss === 1 ? 'tiene' : 'tienen'} una portada con enlace.` : '') +
+      (IN_APP ? ' Si la descarga no parte, abre esta página en Chrome o Safari.' : ''));
+  } catch (e) { note('No pude crear la página: ' + e.message); }
+  finally { btn.innerHTML = label; btn.disabled = !boardCount(); }
+};
 $('#pCredit').onchange = e => { S.credit = e.target.checked; save(); buildImage(); };
 $('#pCopy').onclick = async () => {
   try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': lastBlob })]); $('#pMsg').textContent = 'Copiada: pégala donde quieras compartirla.'; }
@@ -1821,7 +1999,7 @@ $('#imp').open = !Object.keys(S.books).length;
 render();
 if (IN_APP) $('#inapp').hidden = false;
 if (S.demo) demoNote();
-window.__tierlist = { state: () => S, parsePaste, parseCSV, seriesMap, items: () => ITEMS, adopt, loadDemo, makePNG, isbnClash };
+window.__tierlist = { state: () => S, parsePaste, parseCSV, seriesMap, items: () => ITEMS, adopt, loadDemo, makePNG, isbnClash, sagaOrder, groupSagas, makeHTML };
 }
 </script>
 </body>
