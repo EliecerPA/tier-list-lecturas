@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tier list de lecturas · tu año de libros en una imagen</title>
 <meta name="description" content="Convierte tus lecturas del año en una tier list: trae tu lista de Goodreads, ordena arrastrando las portadas y descarga la imagen. Gratis, sin registro y sin subir tus datos.">
-<meta name="generator" content="tier-list-lecturas v6.6">
+<meta name="generator" content="tier-list-lecturas v6.7">
 <meta name="theme-color" content="#151412">
 <link rel="canonical" href="https://eliecerpa.github.io/tier-list-lecturas/">
 <meta property="og:type" content="website">
@@ -244,10 +244,10 @@ body:not(.loaded) footer.wrap{border-top:1px solid #383530;margin-top:32px}
       <ol>
         <li>En el computador, abre <a href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">goodreads.com/review/import</a> (o entra por <b>My Books</b> → <b>Import and export</b>, en <i>Tools</i>, abajo a la izquierda).</li>
         <li>Clic en <b>Export Library</b> y descarga el archivo <i>goodreads_library_export.csv</i>.</li>
-        <li>Súbelo aquí o arrástralo a esta página. Solo entran los libros en <i>read</i> con fecha de lectura del año que elijas.</li>
+        <li>Súbelo aquí o arrástralo a esta página. Si ya tienes libros, podrás actualizar tu lista o reemplazarla con el CSV.</li>
       </ol>
       <label class="btn file primary">Elegir archivo .csv<input type="file" id="fileIn" accept=".csv,text/csv,.txt,.html,.htm,.json,application/json"></label>
-      <p class="fine">Con el archivo, las portadas se buscan automáticamente en la web (Open Library, Amazon y Google Books): algunas faltan y a veces aparece una equivocada o de otra edición. Por eso conviene usar después «Copiar y pegar»: como tus libros ya estarán cargados, pegar <b>solo agrega las portadas</b> de Goodreads, sin duplicar nada.</p>
+      <p class="fine">Con el archivo, las portadas se buscan automáticamente en la web (Open Library, Amazon y Google Books): algunas faltan y a veces aparece una equivocada o de otra edición. Si luego eliges «Copiar y pegar», se incorporan las portadas de Goodreads y se actualizan las notas. Pega directamente desde Goodreads para conservar los decimales.</p>
     </div>
     <div tabindex="-1" hidden id="way2" class="way wide">
       <h3>¿Sin Goodreads? Agrega libros a mano</h3>
@@ -260,6 +260,7 @@ body:not(.loaded) footer.wrap{border-top:1px solid #383530;margin-top:32px}
     </div>
   </div>
   <p class="fine">¿Estás en el teléfono? Para importar desde Goodreads, abre su web en Chrome o Safari, pide la versión de escritorio y elige «Subir un CSV».</p>
+  <p class="fine">¿Usas medias estrellas o cuartos en Goodreads? Cada libro va a la fila de su estrella más cercana (3,5 sube a 4 ⭐) y conserva su nota exacta si pegas directamente desde Goodreads o subes el CSV.</p>
   <p class="fine">Tu lista queda guardada solo en este navegador. Para buscar portadas se consultan títulos, autores e ISBN en Open Library, Amazon y Google Books; las de Goodreads llegan cuando pegas tu estante. Al armar la imagen final, algunas portadas pasan por el servicio de imágenes wsrv.nl.</p>
 </details>
 </section>
@@ -285,14 +286,15 @@ body:not(.loaded) footer.wrap{border-top:1px solid #383530;margin-top:32px}
 .warn{color:#ffbf7f}
 #note{display:none;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#2a2716;border:1px solid #5a4f22;color:#f6ecc6;font-size:14px}
 #note.on{display:block}
-#note button{min-height:32px;padding:4px 10px;margin:4px 0 0 8px;font-size:13px}
+#decInfo{margin:0 0 12px;border-left:3px solid var(--acc);background:#24211c;padding:10px 14px;color:#f4e3c1;line-height:1.45;font-size:14px}
+#note button{min-height:32px;padding:4px 10px;margin:4px 0 0 8px;font-size:13px;white-space:normal;max-width:calc(100% - 8px)}
 .lnk{min-height:0;padding:0;border:0;background:none;color:#ffbf7f;text-decoration:underline;font-size:inherit}
 .lnk:hover{background:none;color:var(--acc)}
 .acts{flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:480px){#btnHtml .wide{display:none}}
 </style>
-<section class="wrap work">
-  <div class="bar">
+<section class="wrap">
+  <div class="bar work">
     <label class="yearField">Año <select id="year" aria-label="Año de lectura"></select></label>
     <label>Tu nombre <input id="name" placeholder="sale en la imagen" maxlength="40" autocomplete="off"></label>
     <label title="Una sola portada por saga, con sus estrellas promediadas"><input type="checkbox" id="group"> Juntar sagas</label>
@@ -309,6 +311,7 @@ body:not(.loaded) footer.wrap{border-top:1px solid #383530;margin-top:32px}
     <button type="button" id="dateMode"></button>
   </div>
   <div id="note" role="status"></div>
+  <div id="decInfo" role="note" hidden>Tus notas con decimales se redondean a la estrella más cercana: 3,5 y 3,75 van a 4 ⭐ y 3,25 va a 3 ⭐. Dentro de cada fila parten de mayor a menor nota; en «Todos los años», los tomos de una saga quedan juntos.</div>
 </section>
 
 <style>
@@ -387,6 +390,30 @@ dialog::backdrop{background:rgba(0,0,0,.62)}
   <p class="credit">Hecho por <b>Eliecer Peña</b> con <i>vibe coding</i>, junto a Claude. De libre uso: <a href="https://github.com/EliecerPA/tier-list-lecturas" target="_blank" rel="noopener">código abierto en GitHub</a>, con licencia MIT. Las portadas pertenecen a sus editoriales y se muestran solo para identificar los libros.</p>
 </footer>
 
+<style>
+#csvDialog{width:min(454px,calc(100% - 24px));max-height:92dvh}
+#csvDialog form{padding:clamp(16px,4vw,24px)}
+#csvDialog h2{font-size:22px;line-height:1.25;letter-spacing:-.025em;margin:0 0 5px}
+#csvDialog p{margin:0 0 16px;color:var(--mute);font-size:14px}
+#csvDialog label{display:grid;grid-template-columns:18px 1fr;gap:4px 10px;align-items:start;cursor:pointer;margin:10px 0;padding:13px 14px;border:1px solid var(--line);border-radius:12px}
+#csvDialog label:has(:checked){border-color:var(--acc);background:#322b1d}
+#csvDialog input{margin:3px 0;width:17px;height:17px;accent-color:var(--acc)}
+#csvDialog b{font-size:15px}
+#csvDialog small{grid-column:2;font-size:14px;line-height:1.4;color:#d0cbc2}
+#csvDialog .line{margin-top:18px;justify-content:flex-end}
+#csvDialog button{min-height:44px}
+#csvDialog #csvWarning{color:#ffc398;margin:10px 0 0;font-size:13px}
+</style>
+<dialog id="csvDialog" aria-labelledby="csvTitle" aria-describedby="csvSummary">
+  <form id="csvForm">
+    <h2 id="csvTitle">¿Cómo quieres importar el CSV?</h2>
+    <p id="csvSummary"></p>
+    <label><input type="radio" name="mode" value="update" checked autofocus><b>Actualizar y agregar libros</b><small id="csvKeep"></small></label>
+    <label><input type="radio" name="mode" value="replace"><b>Reemplazar mi biblioteca</b><small id="csvOnly"></small></label>
+    <p id="csvWarning" hidden role="status"></p>
+    <div class="line"><button type="button" id="csvCancel">Cancelar</button><button class="primary" id="csvApply" type="submit">Actualizar</button></div>
+  </form>
+</dialog>
 <dialog id="dlg" aria-label="Detalle del libro">
   <div class="dlg">
     <div class="dcover"><div class="ph" id="dPh"></div><img id="dImg" alt="" hidden></div>
@@ -430,6 +457,10 @@ const hash = s => hashN(s).toString(36);
 const hue = s => hashN(s) % 360;
 const digits = s => String(s || '').replace(/[^0-9Xx]/g, '').toUpperCase();
 const gidOf = v => (String(v ?? '').trim().match(/^\d{1,12}$/) || [''])[0];   // número del libro en Goodreads
+// Goodreads permite medias estrellas y cuartos (3,25 · 3,5 · 3,75). Se guarda la nota exacta y la fila es la estrella más cercana: el ,5 sube y nada con nota baja de 1.
+const exactR = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(x) && x > 0 ? Math.min(5, Math.round(x * 100) / 100) : 0; };
+const starsOf = x => (x > 0 ? Math.max(1, Math.min(5, Math.floor(x + 0.5))) : 0);
+const fmtR = x => String(x).replace('.', ',');
 const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 const qs = o => new URLSearchParams(o).toString();
 const FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -479,6 +510,8 @@ function adopt(s) {
       gr: typeof b.gr === 'string' && /^https?:\/\//i.test(b.gr) ? b.gr : '', seq: +b.seq || 0,
     };
     if (gidOf(b.gid)) n.books[id].gid = gidOf(b.gid);
+    const rx = exactR(b.rx);
+    if (rx && rx !== n.books[id].rating && starsOf(rx) === n.books[id].rating) n.books[id].rx = rx;
   }
   for (const [id, c] of Object.entries(n.covers)) {
     if (!isObj(c)) { delete n.covers[id]; continue; }
@@ -490,6 +523,11 @@ function adopt(s) {
     if ('err' in c && !isObj(c.err)) delete c.err;
     for (const k of ['none', 'badIsbn']) if (k in c) c[k] = !!c[k];
   }
+  const manual = {};
+  if (isObj(n.manual)) for (const [k, ids] of Object.entries(n.manual)) {
+    if (/^-?\d+\|[bg]$/.test(k) && Array.isArray(ids)) manual[k] = ids.filter(id => typeof id === 'string');
+  }
+  n.manual = manual;
   for (const [k, bd] of Object.entries(n.boards)) {
     if (!isObj(bd)) { delete n.boards[k]; continue; }
     for (const t of Object.keys(bd)) bd[t] = Array.isArray(bd[t]) ? bd[t].filter(x => typeof x === 'string') : [];
@@ -558,8 +596,8 @@ const DEFAULT_HEADER = ['cover', 'title', 'author', 'avg rating', 'rating', 'she
 const PHRASE = { 'did not like it': 1, 'it was ok': 2, 'liked it': 3, 'really liked it': 4, 'it was amazing': 5 };
 function ratingFrom(lines) {
   for (const l of lines) {
-    let m = l.match(/\[\s*(\d)\s*of\s*5\s*stars?\s*\]/i);
-    if (m) return +m[1];
+    let m = l.match(/\[\s*(\d(?:[.,]\d+)?)\s*of\s*5\s*stars?\s*\]/i);
+    if (m) return exactR(m[1]);
     m = l.match(/^\[\s*(.+?)\s*\]$/);
     if (m && PHRASE[m[1].toLowerCase()]) return PHRASE[m[1].toLowerCase()];
   }
@@ -632,7 +670,9 @@ function parsePasteHTML(html) {
     const res = tr.querySelector('[data-resource-type="Book"][data-resource-id]');
     recs.push({
       title, author: flipAuthor(author), alt: clean(cc && cc.querySelector('img') ? cc.querySelector('img').getAttribute('alt') : ''), exclusive: '',
-      rating: rc ? ratingFrom([txt(rc), `[${rc.querySelector('.staticStars') ? rc.querySelector('.staticStars').getAttribute('title') || '' : ''}]`]) : 0,
+      bracketOnly: !rc?.querySelector('.stars[data-rating]'), missingRating: !rc,
+      rating: rc ? (exactR(rc.querySelector('.stars[data-rating]') ? rc.querySelector('.stars[data-rating]').getAttribute('data-rating') : 0)
+        || ratingFrom([txt(rc), `[${rc.querySelector('.staticStars') ? rc.querySelector('.staticStars').getAttribute('title') || '' : ''}]`])) : 0,
       dates: (dateRows.length ? dateRows : [txt(dc)]).flatMap(s => s.split(/\[edit\]/i)).map(parseDate).filter(Boolean),
       added: parseDate(txt(cell('date_added'))),
       shelves: links.length ? links : txt(sc).replace(/\[edit\]/gi, '').split(/\s*,\s*/).filter(Boolean),
@@ -682,6 +722,7 @@ function csvRows(text) {
     else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
     else if (c !== '\r') f += c;
   }
+  if (q) return []; // Una comilla abierta puede ocultar el resto del archivo.
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows;
 }
@@ -693,7 +734,7 @@ function parseCSV(text) {
   const iT = ix('title'), iA = ix('author', 'authors'), iAlf = ix('author l-f'), iR = ix('my rating', 'star rating'),
     iD = ix('date read', 'last date read'), iAd = ix('date added'), iSh = ix('bookshelves', 'tags'),
     iEx = ix('exclusive shelf', 'read status'), iI = ix('isbn', 'isbn/uid'), iI13 = ix('isbn13'), iB = ix('book id');
-  if (iT < 0) return [];
+  if (iT < 0 || rows.slice(1).some(r => r.some(v => v.trim()) && r.length !== H.length)) return [];
   const v = (r, i) => (i >= 0 ? String(r[i] ?? '').trim() : '');
   const recs = [];
   for (const r of rows.slice(1)) {
@@ -701,7 +742,7 @@ function parseCSV(text) {
     if (!title) continue;
     recs.push({
       title, author: clean(v(r, iA).split(',')[0]) || flipAuthor(v(r, iAlf)), alt: '',
-      rating: clampR(parseFloat(v(r, iR))), dates: v(r, iD).split(/[,;]/).map(parseDate).filter(Boolean),
+      hasReadDate: iD >= 0, hasAddedDate: iAd >= 0, missingRating: iR < 0, rating: exactR(v(r, iR)), dates: v(r, iD).split(/[,;]/).map(parseDate).filter(Boolean),
       added: parseDate(v(r, iAd)), shelves: v(r, iSh).split(/\s*,\s*/).filter(Boolean), exclusive: v(r, iEx),
       isbn: digits(v(r, iI)), isbn13: digits(v(r, iI13)), gid: gidOf(v(r, iB)),
     });
@@ -710,11 +751,24 @@ function parseCSV(text) {
 }
 
 // ---------- incorporar libros ----------
-function findExisting(title, alt, author) {
+function findExisting(title, alt, author, gid = '', books = S.books) {
+  // La ficha exacta de Goodreads tiene prioridad. El texto plano no contiene ese identificador.
+  if (gid) {
+    const same = Object.values(books).find(b => b.gid === gid);
+    if (same) return same.id;
+  }
   // El CSV trae «A Colder War (Great Science Fiction Stories)» y la tabla pegada «A Colder War»: es el mismo libro.
   const a = norm(author), keys = new Set([norm(baseTitle(title)), alt ? norm(baseTitle(alt)) : ''].filter(Boolean));
-  for (const k of keys) { const id = 'b' + hash(k + '|' + a); if (S.books[id]) return id; }
-  for (const b of Object.values(S.books)) if (b.alt && norm(b.author) === a && keys.has(norm(baseTitle(b.alt)))) return b.id;
+  for (const k of keys) { const id = 'b' + hash(k + '|' + a); if (books[id]) return id; }
+  for (const b of Object.values(books)) if (b.alt && norm(b.author) === a && keys.has(norm(baseTitle(b.alt)))) return b.id;
+  // Algunas exportaciones invierten nombre y apellido. Exigir título completo y un único candidato.
+  const parts = a.split(' ');
+  if (parts.length === 2) {
+    const reverse = parts.reverse().join(' '), full = norm(title);
+    const matches = Object.values(books).filter(b => (!gid || !b.gid || gid === b.gid) &&
+      norm(b.author) === reverse && norm(b.title) === full);
+    if (matches.length === 1) return matches[0].id;
+  }
   return 'b' + hash(norm(baseTitle(title)) + '|' + a);
 }
 function dedupeBooks() {
@@ -729,7 +783,7 @@ function dedupeBooks() {
     keep.gr = keep.gr || b.gr; keep.alt = keep.alt || b.alt;
     if (!keep.gid && b.gid) keep.gid = b.gid;
     if (!keep.dates.length) keep.dates = b.dates;
-    if (!keep.rating) keep.rating = b.rating;
+    if (!keep.rating) { keep.rating = b.rating; if (b.rx) keep.rx = b.rx; }
     delete S.books[b.id];
     for (const bd of Object.values(S.boards)) for (const k of Object.keys(bd)) bd[k] = bd[k].filter(id => id !== b.id);
     keys.forEach(k => seen.set(k, hit));
@@ -745,27 +799,88 @@ function shelfInfo(r) {
   const dnf = sh.some(s => DNF_RE.test(s)) || DNF_RE.test(ex);
   return { sh, dnf, skip: !dnf && (ex ? ex !== 'read' : (sh.some(s => UNREAD_RE.test(s)) && !sh.includes('read'))) };
 }
-function importRecs(recs, coverMap) {
-  const res = { added: 0, updated: 0, skipped: 0, covers: 0 };
+const movedMsg = res => (res.moved ? ` ${res.moved === 1 ? 'Un libro cambió' : res.moved + ' libros cambiaron'} de fila porque su nota en Goodreads ahora es otra.` : '');
+function rememberMove(id) {
+  S.manual ||= {};
+  const ids = S.manual[boardKey()] ||= [];
+  if (!ids.includes(id)) ids.push(id);
+}
+// Recalcular las filas automáticas y actualizar también los pasos de Deshacer.
+// Solo se retiran los elementos cuya fila de origen cambió. getBoard los recoloca.
+function syncImportedRows(before, res) {
+  const moved = new Set(), grouped = new Set();
+  const keys = new Set([...Object.keys(S.boards), ...undo.map(u => u.k)]);
+  const changes = new Map();
+  for (const [id, prev] of before) {
+    if (S.books[id] && defTier(prev) !== defTier(S.books[id])) changes.set(id, defTier(prev));
+  }
+  for (const key of keys) {
+    const delta = new Map(changes);
+    if (key.endsWith('|g')) {
+      const year = Number(key.split('|')[0]);
+      const oldItems = itemsFor([...before.values()], year, true);
+      const newItems = itemsFor(Object.values(S.books), year, true);
+      for (const [id, it] of oldItems) if (it.group && newItems.has(id) && defTier(it) !== defTier(newItems.get(id))) {
+        delta.set(id, defTier(it));
+      }
+    }
+    if (!delta.size) continue;
+    const refresh = (bd, manual, active) => {
+      for (const [id, was] of delta) {
+        if (manual.includes(id)) continue;
+        const row = TIER_IDS.find(t => bd[t]?.includes(id));
+        if (!row) continue;
+        if (row !== was) { manual.push(id); continue; }
+        bd[row].splice(bd[row].indexOf(id), 1);
+        if (active) (id.startsWith('g') ? grouped : moved).add(id);
+      }
+    };
+    S.manual ||= {};
+    if (S.boards[key]) refresh(S.boards[key], S.manual[key] ||= [], true);
+    for (const u of undo) if (u.k === key) {
+      const saved = JSON.parse(u.bd);
+      refresh(saved, u.manual, false);
+      u.bd = JSON.stringify(saved);
+    }
+  }
+  res.moved = moved.size;
+  res.groups = grouped.size;
+}
+function importRecs(recs, coverMap, plan = null) {
+  const before = new Map(Object.entries(S.books));
+  const res = { added: 0, updated: 0, skipped: 0, covers: 0, moved: 0, groups: 0, preserved: 0 };
   for (const r of recs) {
     const { sh, dnf, skip } = shelfInfo(r);
     if (skip) { res.skipped++; continue; }
     const title = clean(r.title), author = clean(r.author) || '—';
-    const id = findExisting(title, r.alt, author);
+    const id = plan?.ids.get(r) || findExisting(title, r.alt, author, gidOf(r.gid));
     const prev = S.books[id];
     const gr = coverMap ? (coverMap.get(norm(r.alt)) || coverMap.get(norm(title)) || '') : '';
     if (gr) res.covers++;
+    let rx = exactR(r.rating);
+    // Un corchete 5 puede ser 4,25. El CSV y data-rating sí pueden confirmar un cambio a 5.
+    if (prev && (r.missingRating || (r.bracketOnly && prev.rx && rx === Math.ceil(prev.rx)))) {
+      rx = prev.rx || prev.rating;
+      if (prev.rx) res.preserved++;
+    }
     S.books[id] = {
-      id, title, author, alt: r.alt || prev?.alt || '', rating: clampR(r.rating),
-      dates: r.dates.length ? r.dates : (prev?.dates || []), added: r.added || prev?.added || '',
+      id, title, author: prev?.author || author, alt: r.alt || prev?.alt || '', rating: starsOf(rx),
+      dates: r.dates.length || (plan?.replace && r.hasReadDate) ? r.dates : (prev?.dates || []),
+      added: plan?.replace && r.hasAddedDate ? r.added : (r.added || prev?.added || ''),
       dnf, fav: sh.some(s => FAV_RE.test(s)), isbn: r.isbn || prev?.isbn || '', isbn13: r.isbn13 || prev?.isbn13 || '',
       gr: gr || prev?.gr || '', seq: prev?.seq ?? ++S.seq,
     };
     const gid = gidOf(r.gid) || prev?.gid || '';
     if (gid) S.books[id].gid = gid;
+    if (rx && rx !== S.books[id].rating) S.books[id].rx = rx;
     if (gr && prev && prev.gr !== gr && S.covers[id]) { S.covers[id].i = 0; delete S.covers[id].none; }
     prev ? res.updated++ : res.added++;
   }
+  if (plan?.replace) {
+    for (const id of before.keys()) if (!plan.present.has(id)) delete S.books[id];
+    undo.length = 0;
+  }
+  if (before.size) syncImportedRows(before, res);
   return res;
 }
 const inYear = (b, y) => y === ALL || b.dates.some(d => yearOf(d) === y) || (S.undated && !b.dates.length && yearOf(b.added) === y);
@@ -940,11 +1055,18 @@ function placeNear(list, id, so) {
 // ---------- ítems del tablero (libros o sagas) ----------
 let ITEMS = new Map();
 const byDate = (a, b) => (a.date || '').localeCompare(b.date || '') || a.title.localeCompare(b.title);
+// Con notas con decimales, dentro de la fila parten de mayor a menor (4,25 · 4 · 3,75 · 3,5). Con estrellas enteras, todo queda como antes.
+const noteOff = it => (it.rx && !it.group && !it.fav && !it.dnf ? it.rating - it.rx : 0);
+const byNote = (a, b) => noteOff(a) - noteOff(b) || byDate(a, b);
 function buildItems() {
-  const y = S.year, items = new Map();
-  const books = Object.values(S.books).filter(b => inYear(b, y));
-  const add = b => items.set(b.id, { id: b.id, group: false, title: b.title, author: b.author, rating: b.rating, dnf: b.dnf, fav: b.fav, date: dateIn(b, y), cover: b });
-  if (!S.group) { books.forEach(add); ITEMS = items; return items; }
+  ITEMS = itemsFor(Object.values(S.books), S.year, S.group);
+  return ITEMS;
+}
+function itemsFor(source, y, grouped) {
+  const items = new Map();
+  const books = source.filter(b => inYear(b, y));
+  const add = b => items.set(b.id, { id: b.id, group: false, title: b.title, author: b.author, rating: b.rating, rx: b.rx || 0, dnf: b.dnf, fav: b.fav, date: dateIn(b, y), cover: b });
+  if (!grouped) { books.forEach(add); return items; }
   const sm = seriesMap(books), groups = new Map();
   for (const b of books) {
     const g = sm.get(b.id);
@@ -956,15 +1078,14 @@ function buildItems() {
     G.list.sort((p, q) => p[0] - q[0] || dateIn(p[1], y).localeCompare(dateIn(q[1], y)));
     G.members = G.list.map(p => p[1]);
     delete G.list;
-    const rs = G.members.map(m => m.rating).filter(Boolean);
-    G.rating = rs.length ? Math.round(rs.reduce((s, v) => s + v, 0) / rs.length) : 0;
+    const rs = G.members.map(m => m.rx || m.rating).filter(Boolean);
+    G.rating = rs.length ? starsOf(rs.reduce((s, v) => s + v, 0) / rs.length) : 0;
     G.dnf = G.members.every(m => m.dnf);
     G.fav = G.members.some(m => m.fav);
     G.date = G.members.map(m => dateIn(m, y)).sort().pop();
     G.cover = G.members[0];
     items.set(G.id, G);
   }
-  ITEMS = items;
   return items;
 }
 const defTier = it => it.fav ? 'fav' : it.dnf ? 't1' : (BY_RATING[it.rating] || 'pool');
@@ -977,13 +1098,13 @@ function seedBoard(bd) {
   const where = new Map();
   for (const [k, ids] of Object.entries(other)) for (const id of ids) where.set(id, k);
   const TVAL = { fav: 6, t5: 5, t4: 4, t3: 3, t2: 2, t1: 1 }, VAL_TIER = { 6: 'fav', 5: 't5', 4: 't4', 3: 't3', 2: 't2', 1: 't1' };
-  const items = [...ITEMS.values()].sort(byDate);
+  const items = [...ITEMS.values()].sort(byNote);
   const sm = S.group ? null : seriesMap(items.map(it => it.cover));
   for (const it of items) {
     let k;
     if (it.group) {
       // La saga va a la fila promedio de sus libros (los que están fuera de la imagen no cuentan).
-      const vals = it.members.map(m => TVAL[where.get(m.id)]).filter(Boolean);
+      const vals = it.members.map(m => { const v = TVAL[where.get(m.id)]; return v && v === m.rating && m.rx ? m.rx : v; }).filter(Boolean);
       if (vals.length) k = VAL_TIER[Math.round(vals.reduce((s, v) => s + v, 0) / vals.length)];
       else if (it.members.some(m => where.get(m.id) === 'pool')) k = 'pool';
     } else {
@@ -1004,7 +1125,7 @@ function getBoard() {
     if (!TIER_IDS.includes(key)) { delete bd[key]; continue; }
     bd[key] = bd[key].filter(id => ITEMS.has(id) && !seen.has(id) && seen.add(id));
   }
-  const fresh = [...ITEMS.values()].filter(it => !seen.has(it.id)).sort(byDate);
+  const fresh = [...ITEMS.values()].filter(it => !seen.has(it.id)).sort(byNote);
   // En «Todos los años» casi nada tiene fecha de lectura: las sagas parten juntas dentro de cada fila.
   const so = (fresh.length || isNew) && S.year === ALL && !S.group ? sagaOrder([...ITEMS.values()].map(it => it.cover)) : null;
   for (const it of fresh) { if (so) placeNear(bd[defTier(it)], it.id, so); else bd[defTier(it)].push(it.id); }
@@ -1013,7 +1134,11 @@ function getBoard() {
 }
 
 // ---------- portadas ----------
-const cov = b => (S.covers[b.id] = S.covers[b.id] || { c: [], i: 0, src: [] });
+const cov = b => {
+  // Una descarga iniciada antes de reemplazar la biblioteca puede terminar más tarde.
+  if (!S.books[b.id]) return { c: [], i: 0, src: SOURCES.slice(), none: true };
+  return S.covers[b.id] ||= { c: [], i: 0, src: [] };
+};
 const addCands = (c, urls) => { for (const u of urls) if (u && !c.c.includes(u)) c.c.push(u); };
 const markSrc = (c, s) => { if (!c.src.includes(s)) c.src.push(s); };
 const SIZE_RE = /\._S[XY]\d+(_S[XY]\d+)?_(?=\.(jpe?g|png|webp|gif)(\?|$))/i;
@@ -1163,7 +1288,8 @@ let isbnReady = Promise.resolve();
 async function prefetchISBN() {
   const need = Object.values(S.books).filter(b => (b.isbn13 || b.isbn) && !b.gr && inYear(b, S.year) && !cov(b).src.includes('isbn'));
   for (let i = 0; i < need.length; i += 40) {
-    const chunk = need.slice(i, i + 40), keys = chunk.map(b => 'ISBN:' + (b.isbn13 || b.isbn));
+    const chunk = need.slice(i, i + 40).filter(b => S.books[b.id] === b), keys = chunk.map(b => 'ISBN:' + (b.isbn13 || b.isbn));
+    if (!chunk.length) continue;
     try {
       const d = await getJSON('https://openlibrary.org/api/books?' + qs({ bibkeys: keys.join(','), format: 'json', jscmd: 'data' }), 25000);
       chunk.forEach((b, k) => { const c = cov(b), rec = d[keys[k]], u = rec?.cover?.medium; if (isbnClash(rec, b)) c.badIsbn = true; else if (u) addCands(c, [u]); markSrc(c, 'isbn'); });
@@ -1237,6 +1363,7 @@ async function coverFor(it) {
   if (g?.custom) { if ((await probe(g.custom)).ok) return g.custom; delete g.custom; }
   const ms = it.members, start = (g?.pick || 0) % ms.length;
   for (let k = 0; k < Math.min(ms.length, 8); k++) { const u = await resolveCover(ms[(start + k) % ms.length]); if (u) return u; }
+  if (!it.members.some(b => S.books[b.id])) return '';
   return seriesCover(it);
 }
 async function seriesCover(it) {
@@ -1328,6 +1455,7 @@ function render() {
   pool.innerHTML = bd.pool.map(id => tileHTML(ITEMS.get(id))).join('');
   bindSortables();
   syncBar();
+  $('#decInfo').hidden = ![...ITEMS.values()].some(it => (it.group ? it.members.some(m => m.rx) : it.rx));
   for (const el of $$('.tile')) paint(el);
   save();
 }
@@ -1337,7 +1465,7 @@ function bindSortables() {
     group: 'tl', animation: 140, delay: 180, delayOnTouchOnly: true, touchStartThreshold: 5,
     ghostClass: 'ghost', chosenClass: 'chosen', filter: '.x,.get', preventOnFilter: false,
     onStart: () => pushUndo(),
-    onEnd: () => { lastDrag = Date.now(); syncFromDOM(true); },
+    onEnd: e => { if (e.from !== e.to) rememberMove(e.item.dataset.id); lastDrag = Date.now(); syncFromDOM(true); },
   }));
 }
 function syncFromDOM(fromDrag) {
@@ -1351,11 +1479,12 @@ function syncFromDOM(fromDrag) {
 // ---------- deshacer ----------
 const undo = [];
 const syncUndo = () => { $('#btnUndo').disabled = !undo.length; };
-function pushUndo() { undo.push({ k: boardKey(), bd: JSON.stringify(S.boards[boardKey()]) }); if (undo.length > 50) undo.shift(); syncUndo(); }
+function pushUndo() { undo.push({ k: boardKey(), manual: [...(S.manual?.[boardKey()] || [])], bd: JSON.stringify(S.boards[boardKey()]) }); if (undo.length > 50) undo.shift(); syncUndo(); }
 function doUndo() {
   const u = undo.pop();
   if (!u) return;
   const [y, g] = u.k.split('|');
+  (S.manual ||= {})[u.k] = u.manual;
   S.year = +y; S.group = g === 'g'; S.boards[u.k] = JSON.parse(u.bd);
   syncUndo(); render();
 }
@@ -1365,6 +1494,7 @@ function moveTo(id, tier) {
   const el = $(`.tile[data-id="${CSS.escape(id)}"]`), dest = $(`.items[data-tier="${tier}"]`);
   if (!el || !dest || el.parentElement === dest) return;
   pushUndo();
+  rememberMove(id);
   tier === 'pool' ? dest.prepend(el) : dest.append(el);
   syncFromDOM(false);
 }
@@ -1372,6 +1502,7 @@ function note(msg, actions) {
   const el = $('#note');
   el.innerHTML = esc(msg) + (actions || []).map((a, i) => `<button type="button" data-i="${i}">${esc(a[0])}</button>`).join('');
   el.classList.toggle('on', !!msg);
+  if (msg && !Object.keys(S.books).length) el.scrollIntoView({block:'nearest'});
   (actions || []).forEach((a, i) => { el.querySelector(`[data-i="${i}"]`).onclick = a[1]; });
 }
 function famOf(id) {
@@ -1412,7 +1543,7 @@ function propose() {
   }
   bd.pool = [...out, ...bd.pool];
   render();
-  note(`Listo: ${boardCount()} en la imagen. Quedan todos tus favoritos y los de 5 estrellas; en las otras filas se mantiene la proporción y se varían sagas y autores. Los ${out.length} restantes quedaron abajo, en «Fuera de la imagen».`);
+  note(`Listo: ${boardCount()} en la imagen. Se conservan tus favoritos y se priorizan los libros de 5 estrellas. Los ${out.length} restantes quedaron abajo, en «Fuera de la imagen».`);
 }
 function poolRated() {
   const bd = S.boards[boardKey()];
@@ -1425,6 +1556,7 @@ function returnFromPool(limit = Infinity) {
   pushUndo();
   const ids = new Set(back.map(it => it.id));
   bd.pool = bd.pool.filter(id => !ids.has(id));
+  if (S.manual?.[boardKey()]) S.manual[boardKey()] = S.manual[boardKey()].filter(id => !ids.has(id));
   for (const it of back) bd[defTier(it)].push(it.id);
   render();
   note(`Volvieron ${back.length} ${back.length === 1 ? 'libro' : 'libros'} a sus filas, según sus estrellas.`);
@@ -1433,11 +1565,71 @@ function setGroup(v) {
   S.group = v;
   render();
   const n = boardCount();
-  note(v ? `Sagas juntas: ${n} portadas en la imagen.` + (n > S.cap ? ` Aún son más de ${S.cap}.` : '') : 'Sagas separadas: cada libro con su portada.', n > S.cap ? [[`Recortar a ${S.cap}`, propose]] : null);
+  note(v ? `Sagas juntas: ${n} portadas en la imagen.` : 'Sagas separadas: cada libro con su portada.');
 }
 
 // ---------- cargar datos ----------
+// Preparar la elección sin modificar el tablero, las portadas ni el historial.
+const csvDialog = $('#csvDialog'), csvForm = $('#csvForm');
+const bookCountLabel = n => n + (n === 1 ? ' libro' : ' libros');
+function askCSV(recs, commit) {
+  const library = { ...S.books }, ids = new Map(), present = new Set();
+  for (const r of recs) {
+    if (shelfInfo(r).skip) continue;
+    const author = clean(r.author) || '—';
+    const id = findExisting(r.title, r.alt, author, gidOf(r.gid), library);
+    ids.set(r, id);
+    present.add(id);
+    if (!library[id]) library[id] = { id, title: r.title, alt: r.alt, author, gid: gidOf(r.gid) };
+  }
+  const total = Object.keys(S.books).length;
+  const removed = Object.keys(S.books).filter(id => !present.has(id)).length;
+  const added = present.size - (total - removed);
+  csvForm.reset();
+  $('#csvSummary').textContent = 'Tienes ' + bookCountLabel(total) + ' y el CSV trae ' + bookCountLabel(present.size) + ' leídos.';
+  $('#csvKeep').textContent = 'Conserva tu lista y actualiza las notas. ' +
+    (added ? 'Se ' + (added === 1 ? 'agrega ' : 'agregan ') + bookCountLabel(added) + '.' : 'No hay libros nuevos.') +
+    ' Total: ' + (total + added) + '.';
+  $('#csvOnly').textContent = 'Deja solo ' + (present.size === 1 ? 'el libro' : 'los ' + present.size + ' libros') + ' del CSV. ' +
+    (removed ? 'Se ' + (removed === 1 ? 'quitará ' : 'quitarán ') + bookCountLabel(removed) + ' de tu lista.' : 'No se quitará ningún libro.');
+  $('#csvWarning').textContent = 'Usa una exportación completa. El reemplazo no se puede deshacer; en Goodreads no cambia nada.';
+  const refresh = () => {
+    const replace = csvForm.elements.mode.value === 'replace';
+    $('#csvApply').textContent = replace ? 'Confirmar reemplazo' : 'Actualizar';
+    $('#csvWarning').hidden = !replace;
+  };
+  csvForm.onchange = refresh;
+  refresh();
+  csvForm.onsubmit = e => {
+    e.preventDefault();
+    if (!csvDialog.open) return;
+    const replace = csvForm.elements.mode.value === 'replace';
+    csvDialog.close();
+    commit({ ids, present, replace, added, removed });
+  };
+  csvDialog.showModal();
+}
+$('#csvCancel').onclick = () => csvDialog.close();
+csvDialog.onclose = () => { if (!csvDialog.open) csvForm.onsubmit = null; };
+
+// El reemplazo mantiene la personalización de los títulos compartidos, en todas sus vistas.
+function pruneAfterCSV() {
+  const books = Object.values(S.books), keep = new Set(Object.keys(S.books));
+  for (const [key, bd] of Object.entries(S.boards)) {
+    const [y, mode] = key.split('|');
+    const items = itemsFor(books, Number(y), mode === 'g');
+    if (!items.size) { delete S.boards[key]; if (S.manual) delete S.manual[key]; continue; }
+    for (const id of items.keys()) keep.add(id);
+    for (const row of Object.keys(bd)) bd[row] = bd[row].filter(id => items.has(id));
+    if (S.manual?.[key]) S.manual[key] = S.manual[key].filter(id => items.has(id));
+  }
+  for (const id of Object.keys(S.covers)) if (!keep.has(id)) delete S.covers[id];
+  for (const id of noCover) if (!keep.has(id)) noCover.delete(id);
+  undo.length = 0;
+  syncUndo();
+}
 function ingest(text, html) {
+  if (csvDialog.open) return;
   text = String(text || '').replace(/^\uFEFF/, '');
   const map = coverMapFromHTML(html);
   const first = text.split('\n', 1)[0];
@@ -1452,22 +1644,40 @@ function ingest(text, html) {
     return note(isCSV ? 'No encontré libros en ese archivo. ¿Es el CSV de «Export Library» de Goodreads?' : 'No reconocí libros en lo pegado. Copia la tabla de «My Books» en Goodreads (con los encabezados title, author, rating…) o sube el .csv de exportación.');
   }
   if (recs.every(r => shelfInfo(r).skip)) return note(`Lo que ${isCSV ? 'subiste' : 'pegaste'} trae ${recs.length} ${recs.length === 1 ? 'libro' : 'libros'}, pero ninguno está marcado como leído.${isCSV ? '' : ' En Goodreads, abre tu estante «Read» y copia esa página.'}`);
+  if (isCSV && !S.demo && Object.keys(S.books).length) {
+    return askCSV(recs, plan => applyLoad(recs, map, true, false, plan));
+  }
+  applyLoad(recs, map, isCSV, !!table.length);
+}
+function applyLoad(recs, map, isCSV, hasTable, plan = null) {
   if (S.demo) dropDemo();
-  const res = importRecs(recs, map);
+  const textOnly = !isCSV && !hasTable;
+  if (textOnly) for (const r of recs) r.bracketOnly = true;
+  const res = importRecs(recs, map, plan);
   res.covers += applyCoverMap(map);
   dedupeBooks();
+  if (plan?.replace) pruneAfterCSV();
   ensureVisibleYear();
   $('#imp').open = false;
   if (isCSV) isbnReady = prefetchISBN();
   render();
-  if (res.covers && !res.added) return note(`Portadas de Goodreads agregadas a ${res.covers} libros.`);
+  const detail = (res.groups ? ' Se actualizó la fila de ' + res.groups + (res.groups === 1 ? ' saga.' : ' sagas.') : '') +
+    (res.preserved ? ' Se conservaron las notas exactas guardadas. Para confirmar un cambio a estrella entera, usa el CSV o pega directamente desde Goodreads.' :
+      textOnly ? ' Al pegar solo texto se pueden perder los decimales. Usa el CSV o pega directamente desde Goodreads para conservarlos.' : '');
+  if (res.covers && !res.added) return note(`Portadas de Goodreads agregadas a ${res.covers} libros.${movedMsg(res)}${detail}`);
   const undated = Object.values(S.books).filter(b => !b.dates.length).length;
   let msg = (res.covers ? `Portadas de Goodreads agregadas a ${res.covers} libros. ` : '') + `Cargaste ${res.added + res.updated} ${res.added + res.updated === 1 ? "libro" : "libros"}.${S.year === ALL ? "" : " En " + yearLabel() + " hay " + countYear(S.year) + "."}`;
-  if (res.skipped) msg += ` Dejamos fuera ${res.skipped} que no ${res.skipped === 1 ? 'está marcado como leído' : 'están marcados como leídos'}.`;
+  if (plan) {
+    const removed = plan.replace ? plan.removed : 0;
+    msg = (plan.replace ? 'Biblioteca reemplazada.' : 'Biblioteca actualizada.') +
+      ' Ahora tienes ' + bookCountLabel(Object.keys(S.books).length) + ' en total.' +
+      (removed ? ' Se ' + (removed === 1 ? 'quitó ' : 'quitaron ') + bookCountLabel(removed) + '.' : '');
+  }
+  if (res.skipped && !plan) msg += ` Dejamos fuera ${res.skipped} que no ${res.skipped === 1 ? 'está marcado como leído' : 'están marcados como leídos'}.`;
+  msg += movedMsg(res) + detail;
   if (undated && !S.undated && S.year !== ALL) msg += ` ${undated} leídos no tienen fecha de lectura, así que no entran en ningún año.`;
-  if (isCSV) msg += ' Las portadas se buscan en la web: alguna puede faltar o venir equivocada. Si ya cargaste esos libros, «Copiar y pegar» solo agrega las portadas de Goodreads, sin duplicar libros.';
-  const acts = [], n = boardCount();
-  if (n > S.cap) { msg += ` Son más de ${S.cap}:`; if (!S.group) acts.push(['Juntar sagas', () => setGroup(true)]); acts.push([`Recortar a ${S.cap}`, propose]); }
+  if (isCSV && !plan) msg += ' Las portadas se buscan en la web: alguna puede faltar o venir equivocada. Con «Copiar y pegar» puedes traer las portadas de Goodreads y actualizar las notas.';
+  const acts = [];
   if (undated && !S.undated && S.year !== ALL && Object.values(S.books).some(b => !b.dates.length && b.added)) acts.push(['Incluir los sin fecha (por fecha de agregado)', () => {
     S.undated = true; render();
     note(`Incluidos los libros sin fecha de lectura, según el año en que los agregaste. En ${yearLabel()}: ${countYear(S.year)}.`, [['Quitarlos otra vez', () => { S.undated = false; render(); note(`Listo: solo libros con fecha de lectura. En ${yearLabel()}: ${countYear(S.year)}.`); }]]);
@@ -1489,7 +1699,7 @@ document.addEventListener('paste', e => {
   e.preventDefault();
   ingest(text, e.clipboardData.getData('text/html') || '');
 });
-const readFile = f => f && f.text().then(t => (/\.json$/i.test(f.name) || /^\s*\{\s*"/.test(t)) ? restore(t)
+const readFile = f => f && !csvDialog.open && f.text().then(t => csvDialog.open ? undefined : (/\.json$/i.test(f.name) || /^\s*\{\s*"/.test(t)) ? restore(t)
   : (/\.html?$/i.test(f.name) || /^\s*<(!doctype|html)/i.test(t)) ? ingest('', t) : ingest(t, ''));
 $('#fileIn').onchange = e => { readFile(e.target.files[0]); e.target.value = ''; };
 addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
@@ -1542,7 +1752,7 @@ const DEMO = [ // título, autor, estrellas, portada (id de Open Library), marca
 ];
 function dropDemo() {
   if (!S.demo) return;
-  Object.assign(S, { books: {}, boards: {}, covers: {}, labels: {}, demo: false, year: 0, group: false, undated: false, seq: 0 });
+  Object.assign(S, { books: {}, boards: {}, manual: {}, covers: {}, labels: {}, demo: false, year: 0, group: false, undated: false, seq: 0 });
   undo.length = 0; syncUndo();
 }
 function demoNote() {
@@ -1604,9 +1814,8 @@ $('#year').onchange = e => {
   S.year = +e.target.value;
   render();
   if (S.year !== ALL) return note('');
-  const n = boardCount(), acts = [];
-  if (n > S.cap) { if (!S.group) acts.push(['Juntar sagas', () => setGroup(true)]); acts.push([`Recortar a ${S.cap}`, propose]); }
-  note(`Todos los años: ${n} ${S.group ? 'portadas' : 'libros'} en la imagen, tengan o no fecha de lectura.` + (n > S.cap ? ` Son más de ${S.cap}:` : ''), acts);
+  const n = boardCount();
+  note(`Todos los años: ${n} ${S.group ? 'portadas' : 'libros'} en la imagen, tengan o no fecha de lectura.`);
 };
 $('#name').oninput = e => { S.name = e.target.value; save(); };
 $('#group').onchange = e => setGroup(e.target.checked);
@@ -1615,12 +1824,12 @@ $('#cap').onchange = e => {
   e.target.value = S.cap; syncBar(); save();
   const n = boardCount(), out = poolRated().length, room = S.cap - n;
   if (room > 0 && out) { const k = Math.min(out, room); note(`Caben ${room} más y hay ${out} fuera de la imagen.`, [[k === out ? `Devolver los ${out}` : `Devolver ${k} (los de más estrellas)`, () => returnFromPool(k)]]); }
-  else if (room < 0) note(`Hay ${n} en la imagen, más que el máximo.`, [[`Recortar a ${S.cap}`, propose]]);
+  else if (room < 0) note(`Hay ${n} en la imagen, más que el máximo. «Recortar al máximo» deja ${S.cap}.`);
 };
 $('#btnBack').onclick = () => returnFromPool();
 $('#size').oninput = e => { S.size = +e.target.value; document.documentElement.style.setProperty('--w', S.size + 'px'); save(); };
 $('#btnCap').onclick = propose;
-$('#btnReset').onclick = () => { pushUndo(); delete S.boards[boardKey()]; noSeed = true; render(); note('Reordenado según tus estrellas de Goodreads.'); };
+$('#btnReset').onclick = () => { pushUndo(); delete S.boards[boardKey()]; if (S.manual) delete S.manual[boardKey()]; noSeed = true; render(); note('Reordenado según tus estrellas de Goodreads.'); };
 $('#btnUndo').onclick = doUndo;
 $('#btnSaga').onclick = () => {
   const bd = S.boards[boardKey()], so = S.group ? new Map() : sagaOrder([...ITEMS.values()].map(it => it.cover));
@@ -1674,8 +1883,8 @@ function openTile(id) {
   const bd = S.boards[boardKey()];
   const where = TIER_IDS.find(k => bd[k].includes(id)) || 'pool';
   $('#dTitle').textContent = it.group ? `${it.title} (${it.members.length} libros)` : baseTitle(it.title);
-  $('#dMeta').textContent = [it.author, it.rating ? '★'.repeat(it.rating) + (it.group ? ' promedio' : '') : 'sin estrellas', it.dnf ? 'DNF' : '', it.date ? fmtDate(it.date) : ''].filter(Boolean).join(' · ');
-  $('#dMembers').innerHTML = it.group ? it.members.map(m => `<li><a href="${esc(grLink(m))}" target="_blank" rel="noopener noreferrer" title="${esc(grText(m))}">${esc(baseTitle(m.title))}</a>${m.rating ? ' · ' + '★'.repeat(m.rating) : ''}</li>`).join('') : '';
+  $('#dMeta').textContent = [it.author, it.rating ? '★'.repeat(it.rating) + (it.rx ? ` (${fmtR(it.rx)})` : '') + (it.group ? ' promedio' : '') : 'sin estrellas', it.dnf ? 'DNF' : '', it.date ? fmtDate(it.date) : ''].filter(Boolean).join(' · ');
+  $('#dMembers').innerHTML = it.group ? it.members.map(m => `<li><a href="${esc(grLink(m))}" target="_blank" rel="noopener noreferrer" title="${esc(grText(m))}">${esc(baseTitle(m.title))}</a>${m.rating ? ' · ' + '★'.repeat(m.rating) + (m.rx ? ` (${fmtR(m.rx)})` : '') : ''}</li>`).join('') : '';
   const gl = $('#dGr');
   gl.hidden = it.group;
   if (!it.group) { gl.href = grLink(it.cover); gl.textContent = grText(it.cover); }
@@ -1863,18 +2072,19 @@ async function exportImg(it) {
   return loadImg('https://wsrv.nl/?' + qs({ url, w: 216, output: 'jpg', q: 88 }), true, 20000);
 }
 async function makePNG() {
-  buildItems();
-  const bd = getBoard();
+  const snapshot = buildItems(), filename = fileBase(), credit = S.credit;
+  const labels = new Map(TIERS.map(t => [t.id, tierLabel(t)]));
+  const bd = JSON.parse(JSON.stringify(getBoard()));
   const W = 72, H = 108, G = 2, LW = 124, PER = 14, HEAD = 58, RM = 28; // RM: espacio libre a la derecha
   const n = boardCount();
   const title = (clean(S.name) ? clean(S.name) + ' · ' : '') + (S.year === ALL ? 'Todas las lecturas' : `Lecturas ${S.year}`);
   const width = LW + G + PER * (W + G) + RM;
   const rowH = t => Math.max(1, Math.ceil(bd[t.id].length / PER)) * (H + G) + G;
-  const FOOT = S.credit ? 28 : 0;
+  const FOOT = credit ? 28 : 0;
   const body = HEAD + TIERS.reduce((s, t) => s + 2 + rowH(t), 0), height = body + FOOT;
   const ids = TIERS.flatMap(t => bd[t.id]);
   let miss = 0;
-  const imgs = new Map(await Promise.all(ids.map(async id => { const im = await exportImg(ITEMS.get(id)); if (!im) miss++; return [id, im]; })));
+  const imgs = new Map(await Promise.all(ids.map(async id => { const im = await exportImg(snapshot.get(id)); if (!im) miss++; return [id, im]; })));
   const sc = 2, cv = document.createElement('canvas');
   cv.width = width * sc; cv.height = height * sc;
   const ctx = cv.getContext('2d');
@@ -1891,8 +2101,8 @@ async function makePNG() {
     const h = rowH(t);
     ctx.fillStyle = t.color; ctx.fillRect(0, y, LW, h);
     ctx.fillStyle = '#1a1a17'; ctx.fillRect(LW + G, y, width - LW - G, h);
-    drawLabel(ctx, tierLabel(t), LW, y, h);
-    bd[t.id].forEach((id, i) => drawTile(ctx, ITEMS.get(id), imgs.get(id), LW + G + G + (i % PER) * (W + G), y + G + Math.floor(i / PER) * (H + G), W, H));
+    drawLabel(ctx, labels.get(t.id), LW, y, h);
+    bd[t.id].forEach((id, i) => drawTile(ctx, snapshot.get(id), imgs.get(id), LW + G + G + (i % PER) * (W + G), y + G + Math.floor(i / PER) * (H + G), W, H));
     y += h + 2;
   }
   if (FOOT) {
@@ -1903,7 +2113,7 @@ async function makePNG() {
   }
   const blob = await new Promise((res, rej) => { try { cv.toBlob(b => b ? res(b) : rej(new Error('sin imagen')), 'image/png'); } catch (e) { rej(e); } });
   const jpg = await new Promise(res => { try { cv.toBlob(res, 'image/jpeg', 0.9); } catch (e) { res(null); } });
-  return { blob, jpg, miss, n };
+  return { blob, jpg, miss, n, filename };
 }
 let lastURL = '', lastJpgURL = '', lastBlob = null, lastJpg = null;
 const mb = b => (b.size / 1048576).toFixed(1).replace('.', ',') + ' MB';
@@ -1912,12 +2122,12 @@ async function buildImage() {
   const btn = $('#btnImg');
   btn.disabled = true; btn.textContent = 'Creando…';
   try {
-    const { blob, jpg, miss } = await makePNG();
+    const { blob, jpg, miss, filename } = await makePNG();
     if (lastURL) URL.revokeObjectURL(lastURL);
     if (lastJpgURL) URL.revokeObjectURL(lastJpgURL);
     lastURL = URL.createObjectURL(blob); lastBlob = blob;
     lastJpg = jpg || null; lastJpgURL = jpg ? URL.createObjectURL(jpg) : '';
-    const base = `lecturas-${S.year === ALL ? 'todas' : S.year}${clean(S.name) ? '-' + slug(S.name) : ''}`;
+    const base = filename;
     $('#pImg').src = lastURL;
     $('#pDown').href = lastURL; $('#pDown').download = base + '.png'; $('#pDown').textContent = `Descargar PNG (${mb(blob)})`;
     $('#pJpg').hidden = !jpg;
@@ -1966,8 +2176,8 @@ const PAGE_JS = String.raw`(function () {
     el('zs').textContent = d.s || ''; el('zs').hidden = !d.s;
     el('za').textContent = d.a || ''; el('za').hidden = !d.a;
     var r = +d.r || 0;
-    el('zr').textContent = r ? '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r) : 'Sin estrellas';
-    el('zr').setAttribute('aria-label', r ? r + ' de 5 estrellas' : 'Sin estrellas');
+    el('zr').textContent = r ? '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r) + (d.x ? ' ' + d.x : '') : 'Sin estrellas';
+    el('zr').setAttribute('aria-label', r ? (d.x || r) + ' de 5 estrellas' : 'Sin estrellas');
     el('zd').textContent = d.d ? 'Leído el ' + d.d : ''; el('zd').hidden = !d.d;
     el('zp').textContent = t.closest('.r').querySelector('.l').textContent.split('\n')[0] + ' · ' + (cur + 1) + ' de ' + row.length;
     var zg = el('zg'), g = gr(d.g); zg.hidden = !g;
@@ -1995,37 +2205,39 @@ const linkOk = u => /^https?:\/\/\S+$/i.test(u);
 // Enlace a la portada en grande: Goodreads sin el sufijo de tamaño; Open Library en tamaño L.
 const bigCover = u => ckey(u).replace(/(covers\.openlibrary\.org\/b\/(?:id|isbn|olid)\/[^/]+)-M\.jpg/i, '$1-L.jpg');
 async function makeHTML() {
-  buildItems();
-  const bd = getBoard(), n = boardCount();
+  const snapshot = buildItems(), filename = fileBase(), credit = S.credit;
+  const labels = new Map(TIERS.map(t => [t.id, tierLabel(t)]));
+  const bd = JSON.parse(JSON.stringify(getBoard())), n = boardCount();
   const title = (clean(S.name) ? clean(S.name) + ' · ' : '') + (S.year === ALL ? 'Todas las lecturas' : `Lecturas ${S.year}`);
   const ids = TIERS.flatMap(t => bd[t.id]);
-  const urls = new Map(await Promise.all(ids.map(async id => { const u = await coverFor(ITEMS.get(id)); return [id, u && linkOk(u) ? u : '']; })));
+  const urls = new Map(await Promise.all(ids.map(async id => { const u = await coverFor(snapshot.get(id)); return [id, u && linkOk(u) ? u : '']; })));
   let miss = 0;
   const tile = id => {
-    const it = ITEMS.get(id), u = urls.get(id), b = it.cover, sg = it.group ? null : seriesOf(it.title);
+    const it = snapshot.get(id), u = urls.get(id), b = it.cover, sg = it.group ? null : seriesOf(it.title);
     if (!u) miss++;
     const name = it.group ? it.title : baseTitle(it.title);
     const alts = u && !it.group ? candList(b).filter(x => x !== u && linkOk(x)).slice(0, 2) : [];
     const read = it.group ? '' : (b.dates.slice().sort().pop() || '');
-    const mem = it.group ? it.members.map(m => baseTitle(m.title) + (m.rating ? ` · ${m.rating} ★` : '')).join('\n') : '';
+    const mem = it.group ? it.members.map(m => baseTitle(m.title) + (m.rating ? ` · ${fmtR(m.rx || m.rating)} ★` : '')).join('\n') : '';
     const go = it.group ? '' : grLink(b), mlinks = it.group ? it.members.map(grLink).join('\n') : '';
-    return `<button class="t" type="button" data-t="${esc(name)}" data-a="${esc(it.author)}" data-r="${it.rating || 0}"` +
+    return `<button class="t" type="button" data-t="${esc(name)}" data-a="${esc(it.author)}" data-r="${it.rating || 0}"` + (it.rx ? ` data-x="${fmtR(it.rx)}"` : '') +
       (sg ? ` data-s="${esc(`${sg.name} #${sg.num}`)}"` : '') + (read ? ` data-d="${esc(fmtDate(read))}"` : '') +
       (u ? ` data-big="${esc(bigCover(u))}"` : '') + (go ? ` data-g="${esc(go)}"` : '') + (mem ? ` data-m="${esc(mem)}" data-ml="${esc(mlinks)}"` : '') + '>' +
       `<span class="ph"><b>${esc(name)}</b><small>${esc(it.author)}</small></span>` +
       (u ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(u)}"${alts.length ? ` data-alt="${esc(alts.join(' '))}"` : ''} alt="${esc(`${name} — ${it.author}`)}">` : '') +
       (it.group ? `<i class="n">×${it.members.length}</i>` : '') + '</button>';
   };
-  const rows = TIERS.map(t => `<section class="r"><div class="l" style="background:${t.color}">${esc(tierLabel(t))}</div><div class="i">${bd[t.id].map(tile).join('')}</div></section>`).join('\n');
+  const rows = TIERS.map(t => `<section class="r"><div class="l" style="background:${t.color}">${esc(labels.get(t.id))}</div><div class="i">${bd[t.id].map(tile).join('')}</div></section>`).join('\n');
   const foot = 'Las portadas se cargan desde internet (Goodreads, Open Library y otros sitios): esta página necesita conexión para mostrarlas.' +
-    (S.credit ? ` Haz la tuya en <a href="https://${esc(siteAddr())}/">${esc(siteAddr())}</a>.` : '');
+    (ids.some(id => { const it = snapshot.get(id); return it.group ? it.members.some(m => m.rx) : it.rx; }) ? ' Las notas con decimales van en la fila de su estrella más cercana.' : '') +
+    (credit ? ` Haz la tuya en <a href="https://${esc(siteAddr())}/">${esc(siteAddr())}</a>.` : '');
   const html = `<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="generator" content="tier-list-lecturas v6.6">
+<meta name="generator" content="tier-list-lecturas v6.7">
 <title>${esc(title)}</title>
 <style>${PAGE_CSS}</style>
 </head>
@@ -2040,7 +2252,7 @@ ${rows}
 </body>
 </html>
 `;
-  return { html, n, miss, name: fileBase() + '.html' };
+  return { html, n, miss, name: filename + '.html' };
 }
 $('#btnHtml').onclick = async () => {
   const btn = $('#btnHtml'), label = btn.innerHTML;
@@ -2096,7 +2308,7 @@ $('#imp').open = !Object.keys(S.books).length;
 render();
 if (IN_APP) $('#inapp').hidden = false;
 if (S.demo) demoNote();
-window.__tierlist = { state: () => S, parsePaste, parseCSV, seriesMap, items: () => ITEMS, adopt, loadDemo, makePNG, isbnClash, sagaOrder, groupSagas, makeHTML, parsePasteHTML, grLink };
+window.__tierlist = { state: () => S, parsePaste, parseCSV, seriesMap, items: () => ITEMS, adopt, loadDemo, makePNG, isbnClash, sagaOrder, groupSagas, makeHTML, parsePasteHTML, grLink, exactR, starsOf };
 }
 </script>
 </body>

@@ -9,7 +9,7 @@ Genovencio, la calavera que lee el libro amarillo, te recibe en la portada. Cuan
 Elige una de las tres opciones para ver sus instrucciones. En la portada, **Traer mi lista** abre directamente la primera y **Ver tutorial** muestra un video de 22 segundos.
 
 - **Copiar y pegar.** En el computador, abre *My Books* → *Read* en Goodreads. Al final de la página, elige 100 en *per page* y ordena por *Date read* de más reciente a más antiguo (*desc.*). Selecciona todo con Ctrl+A, copia con Ctrl+C y pega aquí con Ctrl+V. En Mac usa ⌘. Así llegan tus libros, estrellas y portadas. Si necesitas más páginas, repite el proceso con cada una. Funciona en Chrome, Edge, Firefox y Safari. Entran solo los libros marcados como leídos, aunque copies el estante *All* o *Want to Read*.
-- **Subir un CSV.** En [Import and export de Goodreads](https://www.goodreads.com/review/import), pulsa *Export Library*. Descarga `goodreads_library_export.csv` y súbelo o arrástralo a la página. Las portadas se buscan en la web. Si falta alguna o es incorrecta, puedes pegar el estante después para traer las de Goodreads sin duplicar libros.
+- **Subir un CSV.** En [Import and export de Goodreads](https://www.goodreads.com/review/import), pulsa *Export Library*. Descarga `goodreads_library_export.csv` y súbelo o arrástralo a la página. Las portadas se buscan en la web. Si falta alguna o es incorrecta, puedes pegar el estante después para traer las de Goodreads sin duplicar libros. Si ya tienes una lista y subes otro CSV, eliges entre **Actualizar y agregar libros**, que conserva tu lista, actualiza las notas y suma los libros nuevos, y **Reemplazar mi biblioteca**, que deja solo los libros del CSV y pide confirmación.
 - **Agregar a mano.** Escribe un título, añade el autor si quieres, elige las estrellas y pulsa **Agregar**.
 
 ## Cómo elegir el año
@@ -21,6 +21,8 @@ Si ningún libro tiene fecha de lectura, verás **Todos los años** con la lista
 Cuando Goodreads indica cuándo agregaste los libros, puedes elegir **Filtrar por año de agregado** para incluir los que no tienen fecha de lectura. Ese año puede ser distinto del año en que los leíste. **Usar solo fechas de lectura** desactiva la opción.
 
 ## Ordenar, guardar y compartir
+
+Cada libro parte en la fila de sus estrellas. Si en Goodreads usas medias estrellas o cuartos, va a la fila de la estrella más cercana (3,5 sube a 4 ⭐) y, dentro de la fila, quedan de mayor a menor nota. La nota exacta llega con el CSV o al pegar directamente desde Goodreads, y se ve al seleccionar el libro. Si cambias una nota en Goodreads y vuelves a cargar tu lista, el libro pasa a su fila nueva, salvo que ya lo hayas movido tú a otra.
 
 Arrastra las portadas entre filas. Los libros sin estrellas quedan en **Fuera de la imagen** y puedes moverlos al tablero. Si falta una portada, pulsa **Traer portada**. Al seleccionar un libro puedes ver de dónde salió la imagen, cambiarla, subir otra o quitarla. **Ver en Goodreads** abre la página del libro, y las flechas ← y → pasan a los demás libros de la misma fila.
 
